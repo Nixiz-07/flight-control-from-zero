@@ -26,8 +26,10 @@
     ['c15', 15, '增量与自适应：INDI、MRAC、L1', '模型总有错：只补“还差多少”，或者边飞边改模型'],
     ['c16', 16, '模型预测控制 MPC', '先预测未来一小段，再挑最好的一串动作，只执行第一步'],
     ['c17', 17, '带机械臂飞行', '手臂一动，重心、反作用力和惯量怎样扰动机身，又怎样补偿'],
+    ['c18', 18, '论文里的数学物理', '李群、非线性稳定性、最优控制、概率学习、进阶气动与特殊平台'],
   ].map(([id, num, title, sub]) => ({ id, num, title, sub }));
-  const PARTS = [{ name: '第一部分 · 无人机基础', ids: CH.filter(c => c.num <= 6) }, { name: '第二部分 · 经典控制方法', ids: CH.filter(c => c.num >= 7) }];
+  const PARTS = [{ name: '第一部分 · 无人机基础', ids: CH.filter(c => c.num <= 6) }, { name: '第二部分 · 经典控制方法', ids: CH.filter(c => c.num >= 7 && c.num <= 17) },
+    { name: '第三部分 · 论文里的数学物理', ids: CH.filter(c => c.num >= 18) }];
   const ready = c => !!K.FILMS[c.id];
   const film = c => K.FILMS[c.id];
   const lesson = id => K.lessons.find(L => L.id === id);
@@ -85,7 +87,7 @@
     };
     const leg = (P, k, extra) => {
       const dn = P.ids.filter(c => K.progress[c.id]).length, m = P.ids.reduce((a, c) => a + mins(c), 0), a = P.ids[0].num, b = P.ids[P.ids.length - 1].num;
-      return `<section class="leg"><header class="leg-h"><span class="leg-k">第 ${k ? '二' : '一'}程</span><h3>${P.name}</h3><span class="leg-m">第 ${a}–${b} 章 · 约 ${(m / 60).toFixed(1)} 小时 · 已完成 ${dn} / ${P.ids.length}</span></header>
+      return `<section class="leg"><header class="leg-h"><span class="leg-k">第${['一', '二', '三', '四'][k] || (k + 1)}程</span><h3>${P.name}</h3><span class="leg-m">第 ${a}–${b} 章 · 约 ${(m / 60).toFixed(1)} 小时 · 已完成 ${dn} / ${P.ids.length}</span></header>
         <ol class="wps">${P.ids.map(c => wp(c, CH.indexOf(c))).join('')}${extra || ''}</ol></section>`;
     };
     const fin = `<li class="wpt fin wip" data-k="${CH.length}"><a class="wpa" href="#papers" data-k="${CH.length}" aria-label="终点：论文精选。每篇论文一张卡片。建设中"><span class="dot" aria-hidden="true">${K.icon('flag', { size: 15 })}</span><span class="wl"><span class="wn">终点 <em>建设中</em></span><span class="wt">论文精选</span><span class="ws">每篇一张卡片：问题、方法、实验、关键数字和局限</span></span></a></li>`;
