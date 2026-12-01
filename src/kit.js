@@ -212,7 +212,7 @@ const K = { lessons: [] };
     const st = K.h('<p class="quiz-state"></p>');
     const check = () => {
       const n = box.querySelectorAll('.q[data-done]').length;
-      if (n === qs.length) { st.textContent = '全部答对，这一课完成了。可以进入下一课。'; st.classList.add('done'); K.markDone(lid); }
+      if (n === qs.length) { st.textContent = '全部答对，这一章完成了。可以进入下一章。'; st.classList.add('done'); K.markDone(lid); }
       else st.textContent = `已答对 ${n} / ${qs.length} 题。`;
     };
     qs.forEach((q, qi) => {
@@ -303,20 +303,42 @@ const K = { lessons: [] };
   /* collapsible "more detail" block */
   K.more = (summary, html) => `<details class="more"><summary>${summary}</summary><div class="more-body">${html}</div></details>`;
   /* step-through walkthrough: o = {title, steps: [{svg, t}]}; each step shows its own diagram + one short text */
+  /* Numbers inside <b> / .num in the step text count from their value in the previous step to the new one, and the figure
+     cross-fades (View Transitions where supported, otherwise a short fade). Reduced motion: instant. Signature unchanged. */
+  let stepsId = 0;
   K.steps = function (parent, o) {
     const w = K.h(`<div class="steps"><div class="steps-head"><span class="tag">一步一步看</span><h3>${o.title}</h3></div><div class="steps-fig"></div><div class="steps-text"></div><div class="steps-nav"><button type="button" class="btn">← 上一步</button><span class="steps-dots"></span><button type="button" class="btn primary">下一步 →</button></div></div>`);
     parent.appendChild(w);
     const fig = w.querySelector('.steps-fig'), tx = w.querySelector('.steps-text'), dots = w.querySelector('.steps-dots');
     const [bp, bn] = w.querySelectorAll('.steps-nav button');
-    let i = 0;
-    const show = () => {
+    const vtName = 'stepsfig' + (++stepsId), RE = /[-−]?\d+(?:\.\d+)?/;
+    let i = 0, prev = [];
+    const numsOf = () => Array.from(tx.querySelectorAll('b:not(.steps-n), .num')).map(n => { const m = RE.exec(n.textContent); return m ? { n, v: +m[0].replace('−', '-'), s: m[0] } : null; }).filter(Boolean);
+    const apply = animate => {
       const st = o.steps[i]; fig.innerHTML = st.svg || ''; tx.innerHTML = `<b class="steps-n">${i + 1} / ${o.steps.length}</b> ${st.t}`;
-      dots.innerHTML = o.steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+      dots.innerHTML = o.steps.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'past' : ''}"></i>`).join('');
       bp.disabled = i === 0; bn.disabled = i === o.steps.length - 1;
+      const now = numsOf();
+      if (animate && K.count) now.forEach((x, k) => { const p = prev[k]; if (x && p && p.v !== x.v) { x.n.classList.add('tick'); K.count(x.n, x.v, { from: p.v, dur: 650, dec: K.decs(x.s) }); } });
+      prev = now;
     };
-    bp.addEventListener('click', () => { if (i > 0) { i--; show(); } });
-    bn.addEventListener('click', () => { if (i < o.steps.length - 1) { i++; show(); } });
-    show(); return w;
+    const rm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const show = animate => {
+      if (!animate || rm()) { apply(false); return; }
+      if (document.startViewTransition) {
+        fig.style.viewTransitionName = vtName;
+        try {
+          const t = document.startViewTransition(() => apply(true));
+          t.ready.catch(() => {}); t.finished.catch(() => {}).then(() => { fig.style.viewTransitionName = ''; });
+          return;
+        } catch (e) { fig.style.viewTransitionName = ''; }
+      }
+      apply(true);
+      if (fig.animate) fig.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+    };
+    bp.addEventListener('click', () => { if (i > 0) { i--; show(true); } });
+    bn.addEventListener('click', () => { if (i < o.steps.length - 1) { i++; show(true); } });
+    show(false); return w;
   };
 
   /* planar quadrotor (side view). th > 0: tilted toward +x. Two rotors at +-L. */

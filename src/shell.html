@@ -1,44 +1,63 @@
 <title>飞控从零学起</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400..900&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: lesson list on the left, one lesson at a time on the right; every lesson = text + live demo + quiz. */
+/* Layout: ground-station console. Chapter list docked left like a flight-plan panel, one chapter at a time on the right
+   over a faint blueprint grid; numbers and readouts in mono like avionics telemetry. Dark-first, light kept. */
 :root {
-  --bg: #F2F4F7; --panel: #FFFFFF; --ink: #16202D; --soft: #586374; --line: #D8DDE5; --grid: #E7EBF0;
-  --accent: #0D7A84; --tint: #E2F0F1; --b: #3157C9; --warn: #CF7A22; --warnbg: #FBEEDD; --bad: #C2433A; --ok: #2E8452;
+  --bg: #0A1016; --panel: #101921; --ink: #E2E9F0; --soft: #8D9DAE; --line: #223140; --grid: #16212C;
+  --accent: #39C3C6; --tint: #0E2C31; --b: #86A6FF; --warn: #F1A54B; --warnbg: #2E2112; --bad: #FF7B6C; --ok: #5ACF8E;
+  --glow: rgba(57, 195, 198, .16);
   --f-head: "Space Grotesk", "Noto Sans SC", system-ui, sans-serif;
+  --f-disp: "Space Grotesk", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  --hair: color-mix(in oklab, var(--ink) 10%, transparent);
+  --e1: inset 0 1px 0 rgb(255 255 255 / .04), 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px -12px rgb(0 0 0 / .5);
+  --e2: inset 0 1px 0 rgb(255 255 255 / .06), 0 0 0 1px var(--glow), 0 24px 60px -24px color-mix(in oklab, var(--accent) 35%, transparent);
   --f-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0E141B; --panel: #161F2A; --ink: #E5EAF0; --soft: #9BA7B5; --line: #2B3745; --grid: #212B37;
-  --accent: #41B9C3; --tint: #13343A; --b: #809EF2; --warn: #EBA75C; --warnbg: #3A2B17; --bad: #E8776D; --ok: #5DC18C; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #0E141B; --panel: #161F2A; --ink: #E5EAF0; --soft: #9BA7B5; --line: #2B3745; --grid: #212B37;
-  --accent: #41B9C3; --tint: #13343A; --b: #809EF2; --warn: #EBA75C; --warnbg: #3A2B17; --bad: #E8776D; --ok: #5DC18C; color-scheme: dark }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #EEF2F5; --panel: #FFFFFF; --ink: #121C27; --soft: #566375; --line: #D3DAE2; --grid: #E3E9EF;
+  --accent: #0B7880; --tint: #DDEFF0; --b: #3157C9; --warn: #C46E16; --warnbg: #FBEBD6; --bad: #C2433A; --ok: #2E8452;
+  --glow: rgba(11, 120, 128, .10); color-scheme: light; --e1: inset 0 1px 0 #fff, 0 1px 2px rgb(16 24 40 / .06), 0 12px 32px -16px rgb(16 24 40 / .18); --e2: inset 0 1px 0 #fff, 0 0 0 1px var(--glow), 0 18px 44px -20px rgb(16 24 40 / .28) } }
+:root[data-theme="light"] {
+  --bg: #EEF2F5; --panel: #FFFFFF; --ink: #121C27; --soft: #566375; --line: #D3DAE2; --grid: #E3E9EF;
+  --accent: #0B7880; --tint: #DDEFF0; --b: #3157C9; --warn: #C46E16; --warnbg: #FBEBD6; --bad: #C2433A; --ok: #2E8452;
+  --glow: rgba(11, 120, 128, .10); color-scheme: light; --e1: inset 0 1px 0 #fff, 0 1px 2px rgb(16 24 40 / .06), 0 12px 32px -16px rgb(16 24 40 / .18); --e2: inset 0 1px 0 #fff, 0 0 0 1px var(--glow), 0 18px 44px -20px rgb(16 24 40 / .28) }
 
 * { box-sizing: border-box }
-body { background: var(--bg); color: var(--ink); font: 16px/1.75 var(--f-body); margin: 0 }
+body { background-color: var(--bg); color: var(--ink); font: 16px/1.75 var(--f-body); margin: 0 }
+/* atmospheric backdrop: masked grid + two light leaks + grain (static, so reduced motion is unaffected) */
+.app::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(600px 320px at 38% -6%, color-mix(in oklab, var(--accent) 18%, transparent), transparent 70%),
+              radial-gradient(520px 300px at 86% 4%, color-mix(in oklab, var(--b) 14%, transparent), transparent 70%) }
+.app::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .9;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 40px 40px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 55% 0%, #000 25%, transparent 75%); mask-image: radial-gradient(ellipse 80% 60% at 55% 0%, #000 25%, transparent 75%) }
+.app > * { position: relative; z-index: 1 }
 .app { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh }
-nav { border-right: 1px solid var(--line); padding-block: 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px; position: sticky; top: env(safe-area-inset-top, 0px); height: 100vh; overflow-y: auto }
-nav .brand { font: 700 19px/1.3 var(--f-head); margin: 0 0 4px }
+nav { background: var(--bg); border-right: 1px solid var(--line); padding-block: 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px; position: sticky; top: env(safe-area-inset-top, 0px); height: 100vh; overflow-y: auto }
+nav .brand { font: 700 20px/1.25 var(--f-head); letter-spacing: .02em; margin: 0 0 4px }
+nav .brand::before { content: "◆ "; color: var(--accent) }
 nav .brand-sub { color: var(--soft); font-size: 13px; margin: 0 0 20px }
 nav ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px }
 nav a { display: grid; grid-template-columns: 28px 1fr 16px; align-items: baseline; gap: 6px; padding: 7px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14.5px; line-height: 1.4 }
 nav a .n { font: 600 13px var(--f-mono); color: var(--soft) }
 nav a:hover { background: var(--grid) }
-nav a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 500 }
+nav a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 500; box-shadow: inset 2px 0 0 var(--accent) }
 nav a[aria-current="page"] .n { color: var(--accent) }
 nav a .ck { color: var(--ok); font-size: 13px }
 nav .sep { height: 1px; background: var(--line); margin: 10px 4px }
-nav .part { font: 600 12px var(--f-body); color: var(--soft); letter-spacing: .04em; margin: 14px 8px 4px }
+nav .part { font: 600 12px var(--f-mono); color: var(--soft); letter-spacing: .08em; margin: 14px 8px 4px }
 main { padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0 }
 .lesson { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px }
 .lesson > p, .lesson > ul, .lesson > ol { max-width: 68ch; margin: 0 }
 .eyebrow { font: 600 13px var(--f-mono); letter-spacing: .06em; color: var(--accent); text-transform: uppercase; margin: 0 }
-h1 { font: 700 clamp(28px, 4.2vw, 40px)/1.2 var(--f-head); margin: 0; text-wrap: balance }
-h2 { font: 700 23px/1.35 var(--f-head); margin: 22px 0 0; text-wrap: balance }
+h1 { font: 700 clamp(30px, 4.4vw, 44px)/1.15 var(--f-head); letter-spacing: .01em; margin: 0; text-wrap: balance }
+h2 { font: 700 24px/1.3 var(--f-head); margin: 26px 0 0; text-wrap: balance; display: flex; align-items: baseline; gap: 10px }
+h2::before { content: "//"; font: 600 15px var(--f-mono); color: var(--accent) }
 h3 { font: 600 17px/1.4 var(--f-head); margin: 0 }
 .lede { font-size: 18px; color: var(--soft) }
 p { margin: 0 }
@@ -69,7 +88,7 @@ table.tbl { border-collapse: collapse; font-size: 15px; min-width: 100%; backgro
 .flow .bx.px { border-color: var(--warn); background: var(--warnbg) }
 .flow .ar { align-self: center; color: var(--soft); font: 600 18px var(--f-mono) }
 
-.demo { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 0 var(--line) }
+.demo { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 0 1px var(--glow), 0 12px 32px -18px var(--glow) }
 .demo-head { display: flex; flex-direction: column; gap: 4px }
 .demo-head .tag { font: 600 12px var(--f-mono); letter-spacing: .06em; color: var(--warn); text-transform: uppercase }
 .demo-head p { color: var(--soft); font-size: 14.5px; max-width: 70ch }
@@ -160,11 +179,27 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .pager a .d { display: block; font-size: 12px; color: var(--soft) }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px }
 .card { display: flex; flex-direction: column; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; text-decoration: none; color: var(--ink) }
-.card:hover { border-color: var(--accent) }
+.card { transition: border-color .15s, transform .15s, box-shadow .15s }
+.card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 10px 24px -16px var(--glow) }
 .card .n { font: 600 13px var(--f-mono); color: var(--accent) }
 .card .t { font: 600 16px var(--f-head) }
 .card .s { font-size: 13.5px; color: var(--soft); line-height: 1.5 }
 .card.done { border-color: var(--ok) }
+
+
+/* 3D viewer (d3.js) and home hero */
+.v3d { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; border-radius: 10px; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, var(--tint), var(--bg) 70%); border: 1px solid var(--line); touch-action: none; cursor: grab }
+.v3d:active { cursor: grabbing }
+.v3d canvas { display: block; width: 100% !important; height: 100% !important }
+.v3d .hud { position: absolute; top: 10px; left: 12px; display: flex; flex-direction: column; gap: 2px; font: 500 12px/1.5 var(--f-mono); color: var(--soft); pointer-events: none; font-variant-numeric: tabular-nums }
+.v3d .hud b { color: var(--accent); font-weight: 600 }
+.v3d .hint { position: absolute; right: 12px; bottom: 8px; font: 12px var(--f-body); color: var(--soft); pointer-events: none }
+.v3d .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); font-size: 14px; padding: 16px; text-align: center }
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 22px; align-items: center }
+.hero .copy { display: flex; flex-direction: column; gap: 14px; min-width: 0 }
+.hero .stats { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 500 13px var(--f-mono); color: var(--soft) }
+.hero .stats b { color: var(--ink); font-weight: 600 }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr) } }
 
 @media (max-width: 860px) {
   .app { grid-template-columns: minmax(0, 1fr) }
@@ -179,10 +214,242 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
   main { padding-block: 24px 60px }
   .pager a { max-width: 100%; flex: 1 1 100% }
 }
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important } }
+</style>
+<style id="ui-css">
+/* ===== shared visual components (src/ui.js, K.steps / K.quiz / K.demo in kit.js, shell chrome in app.js) =====
+   Shared motion tokens: --glow2 (stronger accent glow), --ease-out, --dur (0 under reduced motion). */
+:root { --glow2: color-mix(in oklab, var(--accent) 45%, transparent); --ease-out: cubic-bezier(.2, .8, .2, 1); --dur: 420ms }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --glow2: color-mix(in oklab, var(--accent) 28%, transparent) } }
+:root[data-theme="light"] { --glow2: color-mix(in oklab, var(--accent) 28%, transparent) }
+@media (prefers-reduced-motion: reduce) { :root { --dur: 0ms } }
+.ic { display: inline-block; vertical-align: -0.2em; flex: none }
+.chip { display: inline-flex; align-items: center; gap: 5px; font: 600 12px/1 var(--f-mono); letter-spacing: .04em; color: var(--accent);
+  background: var(--tint); border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent); border-radius: 999px; padding: 5px 10px 5px 8px; white-space: nowrap }
+
+/* --- K.hook: chapter cover --- */
+.hook { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: center;
+  border: 1px solid var(--line); border-radius: 16px; padding: clamp(18px, 3vw, 32px); background: var(--panel) }
+.hook.novis { grid-template-columns: minmax(0, 1fr) }
+.hook::before { content: ""; position: absolute; inset: -30%; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 50% at 20% 30%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
+              radial-gradient(35% 45% at 80% 70%, color-mix(in oklab, var(--b) 18%, transparent), transparent 70%);
+  animation: aurora 18s ease-in-out infinite alternate }
+.hook::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+  background-image: radial-gradient(var(--line) 1px, transparent 1.4px); background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 70%); mask-image: linear-gradient(90deg, #000 0%, transparent 70%) }
+@keyframes aurora { from { transform: translate3d(-4%, -2%, 0) rotate(0deg) } to { transform: translate3d(5%, 3%, 0) rotate(8deg) } }
+.hook-copy { display: flex; flex-direction: column; gap: 18px; min-width: 0 }
+.hook-title { font: 600 clamp(14px, 1.5vw, 16px)/1.3 var(--f-head); letter-spacing: .04em; color: var(--accent); margin: 0 }
+.hook-lead { font: 700 clamp(24px, 3.4vw, 36px)/1.35 var(--f-head); margin: 0; text-wrap: balance; letter-spacing: .01em }
+.hook-lead .ch { display: inline }
+.hook-lead.go .ch { animation: chIn .55s var(--ease-out) calc(var(--i) * 22ms + 120ms) both }
+@keyframes chIn { from { opacity: 0; filter: blur(8px); color: var(--accent) } 60% { color: var(--accent) } to { opacity: 1; filter: none } }
+.hook-stats { display: grid; grid-template-columns: repeat(var(--sc, 3), minmax(0, 1fr)); gap: 10px }
+@media (max-width: 480px) { .hook-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; min-width: 0;
+  background: color-mix(in oklab, var(--bg) 60%, transparent); border: 1px solid var(--line) }
+.stat.go { animation: statIn .6s var(--ease-out) var(--sd, .4s) both }
+@keyframes statIn { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+.stat-v { font: 700 clamp(24px, 2.8vw, 34px)/1.05 var(--f-head); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap }
+.stat-v small { font: 600 .42em var(--f-mono); color: var(--accent); margin-left: 4px; letter-spacing: .02em }
+.stat-l { font-size: 13px; color: var(--soft); line-height: 1.4 }
+.hook-vis { min-width: 0 }
+.hook-vis .v3d { border: 0; background: radial-gradient(ellipse at 50% 45%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 65%) }
+.hook-vis > svg { width: 100%; height: auto; display: block }
+.hook-fallback { display: grid; place-items: center; color: var(--accent); opacity: .8; aspect-ratio: 4 / 3 }
+@media (max-width: 760px) { .hook { grid-template-columns: minmax(0, 1fr) } .hook-vis { order: -1 } }
+
+/* --- K.stage: pinned figure + step cards --- */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; outline: none }
+.stage:focus-visible { box-shadow: 0 0 0 2px var(--accent) }
+.stage-fig { min-width: 0; position: relative }
+.stage-fig svg { width: 100%; height: auto; display: block }
+.stage-side { display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+.stage-title { font: 600 12px var(--f-mono); letter-spacing: .08em; color: var(--accent); margin: 0; text-transform: uppercase }
+.stage-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.stage-cards li { margin: 0 }
+.stage-card { width: 100%; display: grid; grid-template-columns: 30px 1fr; gap: 8px; text-align: left; font: 15px/1.6 var(--f-body); color: var(--soft);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: border-color .2s, color .2s, box-shadow .25s, background .2s }
+.stage-card:hover { border-color: color-mix(in oklab, var(--accent) 55%, var(--line)) }
+.stage-card .stage-k { font: 600 13px/1.75 var(--f-mono); color: var(--soft) }
+.stage-card.past .stage-k { color: var(--accent) }
+.stage-card[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: var(--tint); box-shadow: 0 0 0 1px var(--accent), 0 8px 26px -14px var(--glow2) }
+.stage-card[aria-pressed="true"] .stage-k { color: var(--accent) }
+.stage-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.stage-nav .sbtn { display: inline-grid; place-items: center; width: 44px; height: 36px; padding: 0 }
+.stage-nav .sbtn:disabled { opacity: .35; cursor: default }
+.stage-count { font: 600 13px var(--f-mono); color: var(--soft) }
+.stage > * { min-width: 0 }
+/* wide: figure left (pinned under the chapter header), cards right */
+@media (min-width: 900px) {
+  .stage { grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr); align-items: start; gap: 20px }
+  .stage-fig { position: sticky; top: calc(var(--chead-h, 0px) + 12px) }
+}
+/* narrow: only the active card shows; ◀ ▶ step through */
+@media (max-width: 899px) {
+  .stage-cards li:not(:has(.stage-card[aria-pressed="true"])) { display: none }
+}
+/* figure states */
+.stage svg [class*="st-"] { transition: opacity .35s var(--ease-out), stroke-width .25s }
+.stage svg.st-focus .st-part:not(.st-hl) { opacity: .3 }
+.stage svg .st-hl { opacity: 1 }
+.stage svg line.st-hl, .stage svg path.st-hl, .stage svg polyline.st-hl { stroke-width: 3.4 }
+.stage svg rect.st-hl, .stage svg .st-hl rect { stroke: var(--accent); stroke-width: 2.6 }
+.stage svg .st-pend { opacity: .14 }
+.st-dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; filter: drop-shadow(0 0 5px var(--accent)) }
+
+/* --- K.steps upgrade --- */
+.steps-dots i { transition: background .25s, transform .25s }
+.steps-dots i.on { transform: scale(1.35); box-shadow: 0 0 8px var(--glow2) }
+.steps-dots i.past { background: color-mix(in oklab, var(--accent) 50%, var(--line)) }
+.steps-text b.tick { color: var(--accent); font-variant-numeric: tabular-nums }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: .32s }
+
+/* --- icon gallery (showcase only) --- */
+.icgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px }
+.icgrid span { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font: 11px var(--f-mono); color: var(--soft); text-align: center; word-break: break-all }
+.icgrid .ic { color: var(--accent) }
+
+/* --- shell: the page-turn bar is a <nav> too: undo the sidebar rules that the bare `nav` selector gives it --- */
+nav.pgnav { position: static; height: auto; overflow: visible; padding: 0; border: 0; background: none }
+/* --- shell: chapter list as a flight route (waypoints on a line; ready chapters solid, "制作中" ones hollow) --- */
+nav .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); font: 800 19px/1.25 var(--f-disp); letter-spacing: -.01em; margin: 0 0 4px }
+nav .brand::before { display: none }
+nav .brand .mk { color: var(--accent); display: inline-flex }
+nav .part { font: 600 11.5px var(--f-mono); color: var(--soft); letter-spacing: .12em; margin: 16px 8px 6px; text-transform: uppercase }
+nav ol.route { gap: 0 }
+nav .route li { position: relative; margin: 0 }
+nav .route li.wpi::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: linear-gradient(var(--line), var(--line)); z-index: 0 }
+nav .route li.wpi:first-child::before { top: 50% }
+nav .route li.wpi:last-child::before { bottom: 50% }
+nav .route li.wpi.ok::before { background: color-mix(in oklab, var(--accent) 55%, var(--line)) }
+nav .route a.wp { position: relative; z-index: 1; display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14px; line-height: 1.35 }
+nav .route a.wp:hover { background: color-mix(in oklab, var(--accent) 8%, transparent) }
+nav .route a.wp .n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px dashed var(--line); background: var(--bg); color: var(--soft); font: 600 12px var(--f-mono) }
+nav .route .ok a.wp .n { border: 1.5px solid var(--accent); color: var(--accent); background: var(--tint) }
+nav .route .done a.wp .n { background: var(--accent); color: var(--panel); box-shadow: 0 0 8px var(--glow2) }
+nav .route .wip a.wp { color: var(--soft) }
+nav .route a.wp small { display: block; font: 500 11px var(--f-body); color: var(--soft); opacity: .8 }
+nav .route a.wp[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 600 }
+nav .route a.wp[aria-current="page"] .n { background: var(--accent); border: 1.5px solid var(--accent); color: var(--panel); animation: wpPulse 2.4s ease-out infinite }
+@keyframes wpPulse { 0% { box-shadow: 0 0 0 0 var(--glow2) } 70% { box-shadow: 0 0 0 9px transparent } 100% { box-shadow: 0 0 0 0 transparent } }
+nav .route a.wp .t { min-width: 0 }
+@media (max-width: 860px) {
+  .app { grid-template-rows: auto 1fr; align-content: start }
+  nav#nav { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px }
+  nav .part, nav .brand-sub { display: none }
+  nav ol.route { flex-direction: row; overflow-x: auto; gap: 0; padding: 2px 0 4px; scrollbar-width: none; flex: 1 1 100% }
+  nav ol.route:not(:first-of-type) { display: none }
+  nav ol.route::-webkit-scrollbar { display: none }
+  nav .route li.wpi::before { left: 0; right: 0; top: 19px; bottom: auto; width: auto; height: 2px }
+  nav .route a.wp { display: flex; gap: 6px; white-space: nowrap; padding: 6px 6px }
+  nav .route a.wp .t { display: none }
+  nav .route a.wp[aria-current="page"] .t { display: inline; padding-right: 4px }
+}
+
+/* --- landing page: compact hero + course map --- */
+.lesson.home { max-width: 1320px }
+.disp { font: 900 clamp(36px, 4.4vw, 68px)/1.1 var(--f-disp); letter-spacing: -.025em; margin: 0; text-wrap: balance }
+.disp.sm { font-size: clamp(30px, 4vw, 48px) }
+.disp .nw { display: inline-block }
+.disp .grad { background: linear-gradient(180deg, var(--ink), color-mix(in oklab, var(--ink) 45%, var(--accent))); -webkit-background-clip: text; background-clip: text; color: transparent }
+.hx { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: center }
+.hx .disp { font-size: clamp(32px, 3.4vw, 54px) }
+.hx-copy { display: flex; flex-direction: column; gap: 16px; min-width: 0 }
+.hx-copy .lede { font-size: 17px; line-height: 1.75; max-width: 34em }
+.hx-copy .lede b { color: var(--ink) }
+.hx-prog { display: flex; flex-direction: column; gap: 6px; max-width: 30em }
+.hx-prog p { font-size: 13.5px; color: var(--soft) }
+.hx-prog p b { font: 700 15px var(--f-mono); color: var(--ink) }
+.hx-bar { height: 6px; border-radius: 3px; background: color-mix(in oklab, var(--soft) 22%, transparent); overflow: hidden }
+.hx-bar span { display: block; height: 100%; width: var(--p); min-width: 6px; border-radius: 3px; background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 60%, var(--b)), var(--accent)) }
+.land-3d { position: relative; aspect-ratio: 16 / 10; max-height: 380px; width: 100%; border-radius: 22px; overflow: hidden; border: 1px solid var(--hair); box-shadow: var(--e2); background: var(--panel) }
+.land-3d canvas, .land-3d svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+.cta { display: flex; flex-wrap: wrap; gap: 10px }
+.btn.big { font-size: 16px; padding: 11px 20px; border-radius: 10px; text-decoration: none; display: inline-flex; align-items: center; gap: 8px }
+a.btn { text-decoration: none; display: inline-flex; align-items: center }
+.btn.primary { box-shadow: 0 10px 30px -12px var(--accent) }
+/* course map */
+.cmap { display: flex; flex-direction: column; gap: 14px; margin-top: 10px }
+.cmap-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px }
+.lesson.home .cmap-h h2 { margin: 0 }
+.cmap-h p { color: var(--soft); font-size: 14.5px; flex: 1 1 22em; max-width: 46em }
+.cmap-leg { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--soft) }
+.cmap-leg li { margin: 0; display: inline-flex; align-items: center; gap: 6px }
+.lg { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--tint); display: inline-block }
+.lg.done { background: var(--accent) }
+.lg.cur { background: var(--warn); border-color: var(--warn); box-shadow: 0 0 0 3px color-mix(in oklab, var(--warn) 30%, transparent) }
+.lg.wip { border-style: dashed; border-color: var(--soft); background: transparent }
+.rmap { position: relative; --cols: 7; --g: 38px; padding: 18px var(--g) 22px; border-radius: 22px; border: 1px solid var(--hair);
+  background: radial-gradient(70% 90% at 15% 0%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 70%), color-mix(in oklab, var(--panel) 72%, transparent); box-shadow: var(--e1) }
+.rm-svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 0 }
+.rm-base { fill: none; stroke: color-mix(in oklab, var(--soft) 45%, transparent); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round }
+.rm-lit { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 5px var(--glow2)) }
+.leg { position: relative; z-index: 1 }
+.leg + .leg { margin-top: 34px }
+.leg-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 14px }
+.leg-k { font: 600 12px var(--f-mono); letter-spacing: .04em; color: var(--panel); background: var(--accent); border-radius: 4px; padding: 1px 8px }
+.leg-h h3 { font: 800 19px/1.3 var(--f-disp); margin: 0 }
+.leg-m { font: 500 12.5px var(--f-mono); color: var(--soft) }
+.wps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 32px 6px }
+.wps li { margin: 0 }
+.wpt { min-width: 0; position: relative }
+.wpa { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; text-decoration: none; color: var(--ink); padding: 4px 4px 6px; border-radius: 12px; outline-offset: 2px; transition: background .2s }
+.wpa:hover, .wpt.sel .wpa { background: color-mix(in oklab, var(--accent) 9%, transparent) }
+.wpa .dot { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--f-mono); color: var(--accent); background: var(--bg); border: 2px solid var(--accent); box-shadow: 0 0 0 5px var(--bg); transition: transform .2s }
+.wpa:hover .dot { transform: scale(1.08) }
+.wpt.done .dot { background: var(--accent); color: var(--panel); box-shadow: 0 0 0 5px var(--bg), 0 0 14px var(--glow2) }
+.wpt.cur .dot { background: var(--warn); border-color: var(--warn); color: var(--panel); animation: wpPulseW 2.2s ease-out infinite }
+@keyframes wpPulseW { 0% { box-shadow: 0 0 0 5px var(--bg), 0 0 0 5px color-mix(in oklab, var(--warn) 60%, transparent) } 80%, 100% { box-shadow: 0 0 0 5px var(--bg), 0 0 0 16px transparent } }
+.wpt.wip .dot { border-style: dashed; border-color: var(--soft); color: var(--soft) }
+.wpt.fin .dot { color: var(--soft) }
+.wl { display: flex; flex-direction: column; gap: 2px; min-width: 0; align-items: center }
+.wn { font: 600 11.5px var(--f-mono); color: var(--soft); letter-spacing: .04em; white-space: nowrap }
+.wn em { font-style: normal; color: var(--accent); display: block; letter-spacing: 0 }
+.wpt.cur .wn em { color: var(--warn) }
+.wpt.wip .wn em { color: var(--soft) }
+.wt { font: 700 14.5px/1.35 var(--f-body); text-wrap: balance; overflow-wrap: anywhere }
+.wpt.wip .wt { color: var(--soft) }
+.ws { display: none; font-size: 13px; line-height: 1.5; color: var(--soft) }
+.rm-pop { position: absolute; z-index: 3; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in oklab, var(--accent) 45%, var(--hair)); background: color-mix(in oklab, var(--panel) 96%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: var(--e2); font-size: 14px; line-height: 1.55; pointer-events: none }
+.rm-pop[hidden] { display: none }
+.rm-pop small { font: 600 11.5px var(--f-mono); color: var(--soft) }
+.rm-pop small em { font-style: normal; color: var(--accent); margin-left: 6px }
+.rm-pop b { font: 700 16px/1.35 var(--f-body) }
+.rm-pop span { color: var(--soft) }
+.rm-pop .btn { pointer-events: auto; align-self: flex-start; margin-top: 4px; padding: 7px 14px; font-size: 14px }
+/* one column (phones): a vertical route, markers on the left, the description always shown */
+.rmap.one { --g: 14px; padding: 16px 14px 18px }
+.rmap.one .wps { gap: 4px }
+.rmap.one .wpa { flex-direction: row; align-items: flex-start; text-align: left; gap: 12px; padding: 6px 4px }
+.rmap.one .wl { align-items: flex-start; padding-top: 2px }
+.rmap.one .wn em { display: inline; margin-left: 6px }
+.rmap.one .ws { display: block }
+.rmap.one .leg-h { padding-left: 54px }
+.rmap.one .leg + .leg { margin-top: 22px }
+.foot { color: var(--soft); font-size: 13.5px; margin-top: 18px; max-width: 80ch }
+.wipbox { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 16px; border: 1px dashed var(--line); background: color-mix(in oklab, var(--panel) 80%, transparent); max-width: 70ch }
+.wipbox span { color: var(--soft) }
+.lbody { display: flex; flex-direction: column; gap: 18px }
+/* nav: the course intro entry */
+nav .nav-intro { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--hair)); background: color-mix(in oklab, var(--accent) 8%, transparent); color: var(--ink); text-decoration: none; font: 600 14px/1.35 var(--f-body) }
+nav .nav-intro .ic { color: var(--accent) }
+nav .nav-intro small { display: block; font: 500 11px var(--f-body); color: var(--soft) }
+nav .nav-intro:hover { border-color: var(--accent) }
+nav .nav-intro[aria-current="page"] { background: var(--tint); color: var(--accent) }
+@media (max-width: 860px) { nav .nav-intro { margin: 0 0 0 auto; padding: 4px 10px; font-size: 13px } nav .nav-intro small { display: none } }
+@media (max-width: 900px) { .hx { grid-template-columns: minmax(0, 1fr) } .land-3d { order: -1; aspect-ratio: 16 / 9; max-height: 300px } }
+@media (max-width: 480px) { .hx .disp { font-size: 32px } .btn.big { font-size: 15px; padding: 10px 16px } }
+@media (prefers-reduced-motion: reduce) { .wpt.cur .dot { animation: none } }
 </style>
 <div class="app">
   <nav id="nav" aria-label="课程目录"></nav>
   <main id="main"></main>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<!-- GSAP (used by src/ui.js via K.from); optional: if the CDN fails, the CSS entrance animations still run -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <!--SCRIPTS-->

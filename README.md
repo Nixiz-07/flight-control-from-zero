@@ -1,36 +1,32 @@
 # 飞控从零学起 · Flight Control from Zero
 
-一套从零讲起的交互式飞控课程（中文）：16 课 + 相关工作导读与 4 页逐篇精读。每课都有讲清机制的图、带具体数字的“一步一步看”、可以直接拖动参数的仿真实验和小测验。
+一套从零讲起的交互式飞控课程（中文），写给刚接触多旋翼飞控的同学。全课 18 章 + 序章，每一章都是一段**点击式导览**：你点一下，它走一步；真实的 X500 四旋翼 3D 模型当主角，中途会停下来让你先猜、动手拖参数、做小测验。
 
-An interactive, from-scratch course on multirotor flight control (in Chinese): 16 lessons plus a guide and four paper-by-paper deep dives into the related work. Every lesson has mechanism diagrams, a step-by-step worked example with concrete numbers, a live simulation you can drag parameters in, and a short quiz.
+An interactive, from-scratch course on multirotor flight control (in Chinese): an opening tour plus 18 chapters, each a click-paced guided "film" with a real 3D X500 quadrotor, predict-then-reveal questions, live simulations and quizzes.
 
 ## 打开 / Open
 
-- 在线 / Online: GitHub Pages（仓库 Settings → Pages → Deploy from a branch → `main` / root）
-- 本地 / Locally: 下载 `index.html`，用浏览器直接打开即可，无需服务器、无需安装。Download `index.html` and open it in a browser — no server, no install.
+- 在线 / Online: GitHub Pages（Settings → Pages → Deploy from a branch → `main` / root）
+- 本地 / Locally: 3D 模型需要通过 HTTP 加载。在仓库目录运行 `python3 -m http.server`，再打开 `http://localhost:8000/`。The 3D models load over HTTP: run `python3 -m http.server` in the repo and open `http://localhost:8000/`. (Opening `index.html` directly from disk still works, with a simplified 3D model.)
 
 ## 内容 / Contents
 
-| 部分 | 课 |
+| 部分 | 章 |
 |---|---|
-| 第一部分 · 经典飞控 | 1 四旋翼为什么能飞 · 2 反馈控制与 PID · 3 级联控制：PX4 怎么飞 · 4 状态估计 · 5 姿态表示 · 6 几何控制 SE(3) · 7 轨迹规划与微分平坦 · 8 抗干扰：积分、观测器、INDI、L1 · 9 模型预测控制 MPC · 10 带机械臂飞行 · 11 怎么公平比较控制器 |
-| 第二部分 · 学习型飞控 | 12 神经网络控制器与模仿学习 · 13 强化学习 · 14 学习型自适应 · 15 世界模型 · 16 从仿真到真机 |
-| 第三部分 · 相关工作 | 导读 · 精读 1 经典控制基线 · 精读 2 抗风与自适应 · 精读 3 学习型飞控 · 精读 4 空中操作与世界模型 |
+| 序章 | 这门课怎么学 |
+| 第一部分 · 无人机基础 | 0 一架自主无人机的全貌 · 1 硬件组成 · 2 坐标系与姿态表示 · 3 四旋翼为什么能飞 · 4 动力学模型 · 5 传感器与状态估计 · 6 PX4 飞控软件 |
+| 第二部分 · 经典控制方法 | 7 反馈控制与 PID · 8 级联控制 · 9 稳定性与带宽 · 10 状态反馈与 LQR · 11 反馈线性化与 NDI · 12 几何控制 SE(3) · 13 轨迹生成与微分平坦 · 14 抗干扰：积分、扰动观测器、ESO/ADRC · 15 增量与自适应：INDI、MRAC、L1 · 16 模型预测控制 MPC · 17 带机械臂飞行 |
+| 论文精选 | 建设中 |
 
-仿真实验都做了简化（多为侧视二维或单方向模型），每个实验下方写明了具体简化了什么；数值用于建立直觉，不代表真机结果。论文数字均注明出处。
-The simulations are deliberately simplified (mostly planar or 1-D); each lists its simplifications. Numbers build intuition and are not real-vehicle results. Paper numbers cite their sources.
+操作：点击 / → / 空格 前进，← 回看，A 自动播放，F 全屏。仿真实验都做了简化，每个实验都写明了简化了什么；数值用于建立直觉，不代表真机结果。论文数字均注明出处。
 
 ## 构建 / Build
-
-源码在 `src/`（`kit.js` 工具库、每课一个文件、`shell.html` 页面骨架、`app.js` 导航）。The page is assembled from `src/`:
 
 ```
 python3 build.py      # -> index.html
 ```
-
-纯 HTML + JavaScript，无第三方依赖（字体来自 Google Fonts，离线时自动用系统字体）。Plain HTML + JavaScript, no dependencies.
+源码在 `src/`：`film.js` 导览引擎，`stage3d.js` / `stage2d.js` 三维与二维舞台，`films/` 每章一份导览脚本，`kit.js` 与 `ui*.js` 组件，`app.js` 首页与导航。
 
 ## 许可 / License
 
-- 代码 Code: [MIT](LICENSE)
-- 课程文字与图 Course text and figures: [CC BY 4.0](LICENSE-CONTENT)
+代码 MIT（`LICENSE`），课程内容 CC BY 4.0（`LICENSE-CONTENT`）。三维模型与图片的来源和许可见 `assets/LICENSES.md`（PX4-gazebo-models BSD-3-Clause，SO-101 Apache-2.0，NASA/JPL-Caltech，PX4 文档图片 CC BY 4.0 等）。
