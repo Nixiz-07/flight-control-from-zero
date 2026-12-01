@@ -9,7 +9,7 @@
   const M = 2.74, G = K.g, W = M * G, TMAX = 1.95 * W, HOV = W / 4, HPCT = 100 / 1.95;
   const hov4 = { f1: HOV, f2: HOV, f3: HOV, f4: HOV };
   const UP4 = { f1: HOV + 1.2, f2: HOV + 1.2, f3: HOV + 1.2, f4: HOV + 1.2 };
-  const ids = Array.from({ length: 18 }, (_, k) => 'c' + k);
+  const ids = Array.from({ length: 19 }, (_, k) => 'c' + k);
   const totalMin = ids.reduce((a, id) => a + ((K.FILMS[id] && K.FILMS[id].minutes) || 0), 0);
   const hours = totalMin / 60;
   /* plain-language names of the chapters (no unexplained acronyms in the intro; each chapter explains its own terms) */
@@ -19,6 +19,7 @@
     ['第 10 章', '一次算出全部增益', '按“误差 + 力气”记账'], ['第 11 章', '用模型反算', '先定加速度，再算推力'], ['第 12 章', '大角度不出错', '直接在“转动”上算误差'],
     ['第 13 章', '平滑的路线', '航点之间怎么连'], ['第 14 章', '抗干扰', '先估出风，再抵消'], ['第 15 章', '边飞边补', '模型错了也能跟上'],
     ['第 16 章', '向前看几步', '预测未来，挑最好的动作'], ['第 17 章', '带机械臂飞', '手臂一动，机身怎么稳']];
+  const P3 = [['第 18 章', '论文里的数学物理', '李群、稳定性、最优控制、概率学习、气动、特殊平台'], ['论文精选', '建设中', '之后每篇一张卡片']];
   const chips = L => L.map(([n, t, s]) => ({ t: `<small style="font:600 11px var(--f-mono);color:var(--soft);display:block">${n}</small>${t}`, s }));
   const upTo = k => Array.from({ length: k + 1 }, (_, j) => j);
 
@@ -65,29 +66,35 @@
         note: '点击画面任意处，或按 → / 空格，进入下一幕。不想看？点右上角“跳过序章”。',
         st: { cam: 'low', h: 'land', spin: 0, rot: 0, flow: 0 },
         beats: [{ at: 0.2, set: { caz: PI + 1.05, cel: 0.18, cdist: 1.8 }, dur: 7, amb: 1 }, { at: 0.7, show: '.flm-note' }] },
-      { id: 'route', type: 'count', kick: '从哪里到哪里', say: '从“一架无人机由什么组成”，到读懂飞控论文。', small: 1, toc: '18 章，从零到论文',
-        sub: `每章 12–25 分钟，可以分几次看完。看到哪一幕，浏览器会记住，首页的“继续上次”能接着看。`,
-        read: [ro('章节', 18, 0, '章', 'acc'), ro('总时长', hours, 1, '小时', 'b', `约 ${totalMin} 分钟 ÷ 60 =`), ro('需要先学的控制课', 0, 0, '门', 'warn')],
+      { id: 'route', type: 'count', kick: '从哪里到哪里', say: '从“一架无人机由什么组成”，到读懂飞控论文。', small: 1, toc: '19 章，从零到论文',
+        sub: `每章 12–28 分钟，可以分几次看完。看到哪一幕，浏览器会记住，首页的“继续上次”能接着看。`,
+        read: [ro('章节', 19, 0, '章', 'acc'), ro('总时长', hours, 1, '小时', 'b', `约 ${totalMin} 分钟 ÷ 60 =`), ro('需要先学的控制课', 0, 0, '门', 'warn')],
         st: { cam: 'hero', h: 'land', spin: 0, rot: 0, flow: 0 },
         beats: [{ at: 0.3, set: { spin: 1, flow: 0.7 }, dur: 1 }, { at: 0.5, show: '.r0' }, { at: 1.1, set: { h: 0 }, dur: 2.4 }, { at: 1.3, show: '.r1' }, { at: 2.1, show: '.r2' }] },
 
       /* ---------- 两个部分 ---------- */
-      { sec: '两个部分', id: 'part1', kick: '第一部分 · 无人机基础', say: '先认识这架飞机：由什么组成，为什么能飞。', small: 1, toc: '第一部分：无人机基础',
+      { sec: '三个部分', id: 'part1', kick: '第一部分 · 无人机基础', say: '先认识这架飞机：由什么组成，为什么能飞。', small: 1, toc: '第一部分：无人机基础',
         sub: '7 章（第 0–6 章）。学完你会知道：一架四旋翼从传感器到电机，每一块在做什么。',
         chips: chips(P1), chipCols: 4, chipColsPhone: 2, tall: 1,
         st: { cam: 'hero', cdist: 2.2, rot: 0 },
         beats: [{ at: 0.3, set: { explode: 1 }, dur: 1.6 }].concat(P1.map((_, k) => ({ at: 0.6 + k * 0.4, chip: upTo(k) }))) },
       { id: 'part2', kick: '第二部分 · 经典控制方法', say: '再学让它听话的经典方法。', toc: '第二部分：经典控制方法',
-        sub: '11 章（第 7–17 章），每章一种思路：它想解决什么问题，要付出什么代价，用在这架飞机上效果怎样。',
+        sub: '11 章（第 7–17 章），每章一种思路：它想解决什么问题，要付出什么代价，用在这架飞机上效果怎样。学完还有第 18 章，把工具带到论文里。',
         chips: chips(P2), chipCols: 4, chipColsPhone: 2, tall: 1,
         st: { cam: 'hero', cdist: 2.6, cfol: 0.6 },
         beats: [{ at: 0.4, set: { roll: 14 }, dur: 0.8 }, { at: 1.0, set: { y: 0.6 }, dur: 2.4 }, { at: 2.4, set: { roll: -10 }, dur: 0.8 }, { at: 3.4, set: { roll: 0, y: 0.6 }, dur: 0.8 }]
           .concat(P2.map((_, k) => ({ at: 0.5 + k * 0.32, chip: upTo(k) }))) },
 
+      { id: 'part3', kick: '第三部分 · 论文里的数学物理', say: '最后，把论文里没讲过的那部分数学物理补上。', toc: '第三部分：论文里的数学物理',
+        sub: '第 18 章不再重复前面 17 章，而是专门讲论文里用到、课上没展开的硬内容：李群与 SE(3)、Lyapunov/ISS、最优控制与 MPC 的数学、GP/neural ODE、叶素气动与动态入流、吊挂与扑翼的拉格朗日力学。',
+        chips: chips(P3), chipCols: 2, chipColsPhone: 1, tall: 1,
+        st: { cam: 'hero', cdist: 2.4, cfol: 0.6 },
+        beats: [{ at: 0.3, set: { roll: 8, pitch: -6 }, dur: 1.2 }, { at: 0.9, chip: 0 }, { at: 1.5, chip: [0, 1] }, { at: 2.0, set: { roll: 0, pitch: 0 }, dur: 1.2 }] },
+
       /* ---------- 学完以后 ---------- */
       { sec: '学完以后', id: 'after', kick: '学完以后', say: '学完以后，你能做到这三件事。', toc: '学完能做什么',
         list: ['看懂一架四旋翼从传感器到电机，每一环在做什么。', '在仿真里调一个控制器，并说出它好在哪、差在哪。', '拿到一篇飞控论文，知道它改了哪一环、和谁比、赢在哪里。'],
-        note: '课程地图的最后一站是“论文精选”：每篇论文一张卡片，还在建设中。',
+        note: '课程地图的最后一站是“论文精选”：还在建设中。第 18 章先把论文里最难的数学物理补上。',
         st: { cam: 'hero', caz: PI + 0.5 },
         beats: [{ at: 0.4, show: '.k0' }, { at: 1.2, show: '.k1' }, { at: 2.0, show: '.k2' }, { at: 2.8, show: '.flm-note' }, { at: 0.2, set: { caz: PI + 1.1 }, dur: 8, amb: 1 }] },
       { id: 'rw', kick: '换个想法', rw: { from: '飞控 = 一堆公式？', to: '飞控 = 让飞机听话的一串反馈环，每章都能动手试。' }, toc: '飞控不是一堆公式',

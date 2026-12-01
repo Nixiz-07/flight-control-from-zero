@@ -312,6 +312,7 @@
   K.film({
     id: 'c17', num: 17, part: 2, title: '带机械臂飞行', sub: '手臂一动，重心、反作用力和惯量怎样扰动机身，又怎样补偿', minutes: 22,
     model: 'x500arm',
+    next: { id: 'c18', num: 18, title: '论文里的数学物理' },
     phys: { m: MT, twr: 1.95 }, kf: 0.028,
     state: { aDx: 0, aG: 0, aTq: 0, aSw: 0, aRf: 0, aRt: 0, aIx: 0, aIy: 0, aIz: 0, sg: 1 },
     cams: {
@@ -544,7 +545,7 @@
       { sec: '收尾', type: 'index', kick: '本章要点', say: '想回看哪一幕，点它就跳过去。', toc: '本章要点（目录）' },
       { type: 'end', kick: '第 17 章 · 完', say: '这一章，就这三件事。',
         take: [`<b>重心偏移 = 持续力矩</b>：手臂伸出去，质心前移 ${Math.round(POSE.work.dx * 1000)} mm，${f2(DW.tq)} N·m 的低头力矩一直在，前桨要一直多推。`, '<b>手臂一动就反推机身</b>：反作用力、反扭矩和手臂的加速度成正比、方向相反；惯量也跟着姿态变。', '<b>估计、前馈、全身</b>：估计不用模型但晚一拍；前馈事先抵消但靠模型；全身最全面也最贵。'],
-        sub: '这是课程的最后一章。接下来可以去 <a href="#papers">论文精选</a>：让策略从数据里学会手臂的影响，再和本章的经典办法公平比较。',
+        sub: '下一章是第 18 章 <a href="#c18">论文里的数学物理</a>：把论文里用到、前面没展开的李群、ISS、HJB/MPC 数学、GP/neural ODE、叶素气动和拉格朗日力学补上。',
         st: { cam: 'wide', caz: PI + 0.6, cel: 0.24, h: 0, spin: 1, rot: 0.3, part: '', lab: 0, f1: HOVF, f2: HOVF, f3: HOVF, f4: HOVF },
         beats: [{ at: 0.2, set: { caz: PI + 1.4 }, dur: 10, e: 'io', amb: 1 }, { at: 0.6, show: '.k0' }, { at: 1.4, show: '.k1' }, { at: 2.2, show: '.k2' }, { at: 2.8, show: '.k3' }],
         more: [{ t: '延伸阅读与图片、模型来源', html: refs + `<p><b>图片与模型来源：</b>3D 模型：PX4 x500 仿真模型（PX4-gazebo-models x500_base，© 2022 Rudis Laboratories，BSD-3-Clause；桨缩放到 10 英寸）与 SO-101 机械臂 CAD（© TheRobotStudio，Apache-2.0，经简化并转为 GLB）。公式排版：KaTeX（MIT）。本章的图都由页面代码现场计算绘制。</p>` }] },
