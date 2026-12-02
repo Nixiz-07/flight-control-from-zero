@@ -54,18 +54,8 @@
           <h2>最容易被忽略的关键：滤波延迟必须同步</h2>
           <p>角加速度通常由陀螺仪角速度微分得到。微分会放大噪声，所以必须使用低通滤波器 H(z)；但滤波又会带来延迟。如果角加速度是“过去的”，而电机状态却使用“现在的”，控制器会在第一条增量尚未出现在反馈中时继续叠加新增量，最终导致振荡。</p>
           <figure class="paper-figure">
-            <svg viewBox="0 0 760 250" role="img" aria-labelledby="sync-title sync-desc">
-              <title id="sync-title">INDI 中角加速度与电机状态同步示意</title>
-              <desc id="sync-desc">电机反馈和角速度测量经过相同滤波与延迟后，在同一时间基准上进入增量控制律。</desc>
-              <defs><marker id="indi-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs>
-              <rect x="22" y="34" width="150" height="58" rx="12" fill="none" stroke="var(--line)" stroke-width="2"/><text x="97" y="58" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="700">陀螺仪 Ω</text><text x="97" y="79" text-anchor="middle" fill="var(--soft)" font-size="13">微分 + H(z)</text>
-              <rect x="22" y="158" width="150" height="58" rx="12" fill="none" stroke="var(--line)" stroke-width="2"/><text x="97" y="182" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="700">电机状态 ω</text><text x="97" y="203" text-anchor="middle" fill="var(--soft)" font-size="13">同一 H(z) + z⁻¹</text>
-              <path d="M172 63H310" fill="none" stroke="var(--accent)" stroke-width="3" marker-end="url(#indi-arrow)"/><path d="M172 187H310" fill="none" stroke="var(--accent)" stroke-width="3" marker-end="url(#indi-arrow)"/>
-              <rect x="318" y="80" width="190" height="90" rx="14" fill="none" stroke="var(--accent)" stroke-width="3"/><text x="413" y="111" text-anchor="middle" fill="var(--text)" font-size="16" font-weight="700">同一时间基准</text><text x="413" y="137" text-anchor="middle" fill="var(--soft)" font-size="14">Ω̇f 与 ωf 对齐</text><text x="413" y="158" text-anchor="middle" fill="var(--soft)" font-size="13">再计算 Δω</text>
-              <path d="M508 125H636" fill="none" stroke="var(--accent)" stroke-width="3" marker-end="url(#indi-arrow)"/>
-              <rect x="644" y="96" width="94" height="58" rx="12" fill="none" stroke="var(--line)" stroke-width="2"/><text x="691" y="121" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="700">电机</text><text x="691" y="143" text-anchor="middle" fill="var(--soft)" font-size="13">A(z)</text>
-            </svg>
-            <figcaption>按论文 Fig. 2–4 的逻辑重绘：这里最重要的不是某个滤波器阶数，而是反馈量与输入基准必须经历匹配的滤波和延迟。</figcaption>
+            <img src="assets/img/papers/adaptive-indi/synchronized-feedback.svg" alt="角速度测量和电机状态经过匹配滤波与延迟后，在同一时间基准上进入 INDI 控制律" loading="lazy">
+            <figcaption>按论文 Fig. 2–4 的控制逻辑重绘：这里最重要的不是某个滤波器阶数，而是反馈量与输入基准必须经历匹配的滤波和延迟。图：课程作者，CC BY 4.0。</figcaption>
           </figure>
           <p>论文的闭环推导给出两个很干净的结论：</p>
           <div class="paper-equation">TF<sub>&nu;→Ω̇</sub>(z) = I A(z)</div>
@@ -112,6 +102,10 @@
             <div><b>578 RPM</b><span>扰动前后，前后电机为抵消持续力矩形成的平均转速差变化。</span></div>
           </div>
           <p>因此这不是“扰动自己消失了”：电机在扰动后长期保持新的转速差，说明控制器确实持续输出补偿力矩。按论文给出的恢复时间，INDI 约为 PID 的五分之一。</p>
+          <figure class="paper-figure">
+            <img src="assets/img/papers/adaptive-indi/disturbance-recovery.svg" alt="INDI 与 PID 在持续配重扰动实验中的俯仰恢复时间比较，分别约为 0.3 秒与 1.5 秒" loading="lazy">
+            <figcaption>根据论文 Fig. 13–15 报告的实验数值重绘；条形长度表示恢复时间，不是原始飞行曲线。图：课程作者，CC BY 4.0。</figcaption>
+          </figure>
         </section>
 
         <section class="paper-section">
@@ -126,18 +120,6 @@
           <p>四旋翼偏航通常依赖螺旋桨阻力矩，控制效能较弱；但当旋翼快速加减速时，旋翼角动量变化会立刻给机体一个反作用力矩，这正是 G<sub>2</sub> 描述的效应。论文数据表明，包含 G<sub>2</sub> 后对偏航角加速度变化的预测与测量接近。</p>
           <p>如果直接把 G<sub>2</sub> 设为零并使用辨识得到的其他效能，振荡强到无法起飞。人为把模型效能调大后虽然可以勉强飞行，但偏航响应明显变差。加入 G<sub>2</sub> 的 INDI 则比手工调好的 PID 上升更快、超调更小。</p>
           <div class="paper-callout"><b>这里的因果链：</b>忽略旋翼加速力矩 → 模型低估瞬时偏航效能 → 伪逆给出过大的电机增量 → 实际角加速度超出预期 → 控制器来回修正并振荡。</div>
-        </section>
-
-        <section class="paper-section">
-          <h2>汇报时可以用的六句话</h2>
-          <ol>
-            <li><b>问题：</b>微型四旋翼模型不准且会变化，持续扰动也不适合只靠积分慢慢消除。</li>
-            <li><b>关键思想：</b>INDI 用实测角加速度代替难建模的当前动力学，只求下一小步电机增量。</li>
-            <li><b>控制律：</b>通过 G<sub>1</sub> 与 G<sub>2</sub> 的伪逆，把期望角加速度误差分配给四个旋翼。</li>
-            <li><b>实现重点：</b>角加速度与电机状态必须经过匹配的滤波和延迟，否则会持续重复补偿并振荡。</li>
-            <li><b>自适应：</b>LMS 根据预测与实测角加速度增量的误差在线修正控制效能，但仍需要合理初值和充分激励。</li>
-            <li><b>证据：</b>0.3 s 抵消持续配重扰动、适应保护框构型变化，并用 G<sub>2</sub> 显著改善快速偏航。</li>
-          </ol>
         </section>
 
         <section class="paper-section">

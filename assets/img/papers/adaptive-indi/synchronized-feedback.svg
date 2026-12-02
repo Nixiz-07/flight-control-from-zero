@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+  <title id="title">INDI 同步反馈链路</title>
+  <desc id="desc">角速度测量和电机状态经过匹配的滤波与延迟，在同一时间基准上进入增量控制律。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#087F8C"/>
+    </marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#153047" flood-opacity=".12"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="420" rx="22" fill="#F5F8FA"/>
+  <text x="52" y="55" fill="#142536" font-family="system-ui, sans-serif" font-size="27" font-weight="700">为什么必须同步滤波？</text>
+  <text x="52" y="87" fill="#607286" font-family="system-ui, sans-serif" font-size="17">角加速度反馈与电机状态必须代表同一时刻，否则控制增量会被重复叠加。</text>
+
+  <g filter="url(#shadow)">
+    <rect x="55" y="126" width="245" height="92" rx="16" fill="#FFFFFF" stroke="#C9D5DF" stroke-width="2"/>
+    <text x="177" y="164" text-anchor="middle" fill="#142536" font-family="system-ui, sans-serif" font-size="22" font-weight="700">陀螺仪 Ω</text>
+    <text x="177" y="194" text-anchor="middle" fill="#607286" font-family="system-ui, sans-serif" font-size="17">微分 + 低通 H(z)</text>
+
+    <rect x="55" y="267" width="245" height="92" rx="16" fill="#FFFFFF" stroke="#C9D5DF" stroke-width="2"/>
+    <text x="177" y="305" text-anchor="middle" fill="#142536" font-family="system-ui, sans-serif" font-size="22" font-weight="700">电机状态 ω</text>
+    <text x="177" y="335" text-anchor="middle" fill="#607286" font-family="system-ui, sans-serif" font-size="17">匹配 H(z) + z⁻¹</text>
+
+    <rect x="465" y="164" width="295" height="158" rx="20" fill="#E9F7F7" stroke="#087F8C" stroke-width="3"/>
+    <text x="612" y="207" text-anchor="middle" fill="#075E67" font-family="system-ui, sans-serif" font-size="24" font-weight="750">同一时间基准</text>
+    <text x="612" y="248" text-anchor="middle" fill="#24495A" font-family="system-ui, sans-serif" font-size="19">Ω̇f 与 ωf 对齐</text>
+    <text x="612" y="282" text-anchor="middle" fill="#607286" font-family="system-ui, sans-serif" font-size="17">再求 Δω，而不是追赶“旧反馈”</text>
+
+    <rect x="952" y="197" width="190" height="92" rx="16" fill="#FFFFFF" stroke="#C9D5DF" stroke-width="2"/>
+    <text x="1047" y="235" text-anchor="middle" fill="#142536" font-family="system-ui, sans-serif" font-size="22" font-weight="700">执行器</text>
+    <text x="1047" y="265" text-anchor="middle" fill="#607286" font-family="system-ui, sans-serif" font-size="17">电机动态 A(z)</text>
+  </g>
+
+  <path d="M300 172H410Q438 172 438 200V224Q438 243 465 243" fill="none" stroke="#087F8C" stroke-width="4" marker-end="url(#arrow)"/>
+  <path d="M300 313H410Q438 313 438 286V262Q438 243 465 243" fill="none" stroke="#087F8C" stroke-width="4" marker-end="url(#arrow)"/>
+  <path d="M760 243H952" fill="none" stroke="#087F8C" stroke-width="4" marker-end="url(#arrow)"/>
+  <text x="847" y="224" text-anchor="middle" fill="#607286" font-family="system-ui, sans-serif" font-size="16">ωc = ωf + Δω</text>
+</svg>

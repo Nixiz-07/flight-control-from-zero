@@ -312,3 +312,16 @@ Chapter 8 also uses img/px4_mc_control_arch.jpg (listed above) and img/px4_mc_ve
 No new files. Every figure of the new chapter 9 (src/c9.js) is drawn by the chapter's own code from its models. It uses the 3D model
 x500 (PX4-gazebo-models x500_base, © 2022 Rudis Laboratories, BSD-3-Clause), Tabler Icons (MIT) and KaTeX (MIT), all credited on the
 chapter's last page. (The section "Chapter 9 (几何控制 SE(3))" above refers to the old chapter 9, now chapter 12.)
+
+## Paper page: Adaptive INDI (assets/img/papers/adaptive-indi/, added 2026-12-02)
+
+The two SVG files below are original course illustrations, not copies of the paper figures. Their control structure and
+numeric labels are derived from: E. J. J. Smeur, Q. Chu, and G. C. H. E. de Croon, “Adaptive Incremental Nonlinear
+Dynamic Inversion for Attitude Control of Micro Air Vehicles,” *Journal of Guidance, Control, and Dynamics*, 39(3),
+450–461, 2016, https://doi.org/10.2514/1.G001490. The underlying paper and its original figures remain the authors’ and
+publisher’s work.
+
+| File | Source | Author | Licence | Attribution shown on the page | Changes |
+|---|---|---|---|---|---|
+| img/papers/adaptive-indi/synchronized-feedback.svg | Original redraw based on the control logic in paper Fig. 2–4 | Flight Control from Zero course authors | CC BY 4.0 (see `LICENSE-CONTENT`) | “图：课程作者，CC BY 4.0” | Simplified the feedback, matched-filter, delay and actuator relationships into one teaching diagram; no original artwork reproduced |
+| img/papers/adaptive-indi/disturbance-recovery.svg | Original chart using values reported with paper Fig. 13–15: 0.3 s INDI recovery, 1.5 s PID recovery, 578 RPM steady compensation change | Flight Control from Zero course authors | CC BY 4.0 (see `LICENSE-CONTENT`) | “图：课程作者，CC BY 4.0” | Converted reported values into a new comparison chart; no original traces or artwork reproduced |
