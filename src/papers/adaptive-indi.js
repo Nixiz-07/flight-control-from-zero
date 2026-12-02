@@ -111,7 +111,7 @@
             ${fig(10, 'PID 的滚转双脉冲响应', '上升时间与超调总体接近 INDI；论文并未声称 INDI 在普通跟踪上天然快很多。')}
             ${fig(11, '取消滤波延迟补偿后的 INDI', '明显持续振荡，直接验证“同步”不是理论装饰，而是能否飞稳的实现条件。')}
           </div>
-          <div class="paper-caveat"><b>汇报时要说清楚：</b>Fig. 8–10 的结论不是“INDI 比 PID 快”，而是“在模型正确且无强扰动时两者可相近；INDI 的优势在抗扰、参数变化和可解释的闭环结构”。</div>
+          <div class="paper-caveat"><b></b>Fig. 8–10 的结论不是“INDI 比 PID 快”，而是“在模型正确且无强扰动时两者可相近；INDI 的优势在抗扰、参数变化和可解释的闭环结构”。</div>
         </section>
 
         <section class="paper-section paper-wide">
