@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="title desc">
+  <title id="title">INDI 与 PID 的持续扰动恢复时间比较</title>
+  <desc id="desc">论文配重实验报告 INDI 约 0.3 秒恢复，PID 约 1.5 秒恢复；扰动后前后电机平均转速差改变 578 RPM。</desc>
+  <rect width="1200" height="500" rx="22" fill="#F5F8FA"/>
+  <text x="58" y="59" fill="#142536" font-family="system-ui, sans-serif" font-size="28" font-weight="700">持续配重扰动后的俯仰恢复</text>
+  <text x="58" y="93" fill="#607286" font-family="system-ui, sans-serif" font-size="17">42.5 g 配重放在质心前方约 11 cm；横轴为论文报告的回到零俯仰角时间。</text>
+
+  <line x1="250" y1="397" x2="1000" y2="397" stroke="#B7C5D1" stroke-width="2"/>
+  <g fill="#607286" font-family="system-ui, sans-serif" font-size="15" text-anchor="middle">
+    <text x="250" y="428">0</text><text x="400" y="428">0.3</text><text x="550" y="428">0.6</text>
+    <text x="700" y="428">0.9</text><text x="850" y="428">1.2</text><text x="1000" y="428">1.5 s</text>
+  </g>
+  <g stroke="#D8E1E8" stroke-width="1">
+    <line x1="400" y1="130" x2="400" y2="397"/><line x1="550" y1="130" x2="550" y2="397"/>
+    <line x1="700" y1="130" x2="700" y2="397"/><line x1="850" y1="130" x2="850" y2="397"/>
+    <line x1="1000" y1="130" x2="1000" y2="397"/>
+  </g>
+
+  <text x="58" y="197" fill="#142536" font-family="system-ui, sans-serif" font-size="22" font-weight="700">Adaptive INDI</text>
+  <rect x="250" y="155" width="150" height="60" rx="12" fill="#087F8C"/>
+  <text x="418" y="193" fill="#075E67" font-family="system-ui, sans-serif" font-size="22" font-weight="750">0.3 s</text>
+
+  <text x="58" y="312" fill="#142536" font-family="system-ui, sans-serif" font-size="22" font-weight="700">PID</text>
+  <rect x="250" y="270" width="750" height="60" rx="12" fill="#E28A3B"/>
+  <text x="1018" y="308" fill="#9A4C15" font-family="system-ui, sans-serif" font-size="22" font-weight="750">1.5 s</text>
+
+  <rect x="750" y="115" width="335" height="112" rx="16" fill="#FFFFFF" stroke="#C9D5DF" stroke-width="2"/>
+  <text x="918" y="151" text-anchor="middle" fill="#142536" font-family="system-ui, sans-serif" font-size="18" font-weight="700">扰动并未消失</text>
+  <text x="918" y="181" text-anchor="middle" fill="#607286" font-family="system-ui, sans-serif" font-size="16">前后电机稳态转速差变化</text>
+  <text x="918" y="211" text-anchor="middle" fill="#087F8C" font-family="system-ui, sans-serif" font-size="24" font-weight="750">578 RPM</text>
+
+  <text x="58" y="472" fill="#748597" font-family="system-ui, sans-serif" font-size="14">按论文 Fig. 13–15 报告的数值重绘；示意条形图，不是原始时间序列。</text>
+</svg>
