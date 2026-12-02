@@ -871,7 +871,7 @@ a.flm-next:hover{border-color:var(--accent)}
       if (k === 'Escape') { if (root.classList.contains('drawer-open')) { closeDrawer(); e.preventDefault(); } return; }
       if (root.classList.contains('drawer-open')) return;
       if (t && t.closest && (t.closest('input, select, textarea, [contenteditable]') || (t.closest('.flm-w') && /^Arrow/.test(k)))) return;
-      if ((k === ' ' || k === 'Enter') && t && t.closest && t.closest('button, a')) return;
+      if ((k === ' ' || k === 'Enter') && t && t.closest && t.closest('button, a, [role="button"]')) return;
       let used = true;
       if (k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter') next('key');
       else if (k === 'ArrowLeft' || k === 'PageUp') prev();

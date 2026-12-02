@@ -1,5 +1,17 @@
-/* 论文精选：placeholder for the selected-papers part (content to be added later; one card per paper). */
-K.add({ id: 'papers', num: '文', title: '论文精选', sub: '建设中：之后在这里收录精选论文', render(el) {
-  el.innerHTML = `<p class="lead1">这一部分还在建设中。</p>
-<p>之后会在这里收录精选论文：每篇一张卡片，写清要解决的问题、方法、实验设置、关键数字和局限，并链接到前面对应的章节。</p>`;
+/* Paper catalogue and registration. Detail modules load after this file, before app.js. */
+K.papers = [];
+K.addPaper = paper => {
+  K.papers.push(paper);
+  K.add(paper);
+};
+K.add({ id: 'papers', num: '文', title: '论文精选', render(el) {
+  el.innerHTML = `<p class="lede">把飞控论文拆成能读懂、能和课程知识对照的解读。</p>
+    <div class="paper-list" aria-label="论文列表">
+      ${K.papers.map(paper => `<a class="card paper-card" href="#${paper.id}">
+        <div><span class="paper-tag">论文解读 · 学习与控制</span><div class="paper-title">${paper.title}</div>
+        <p class="paper-desc">${paper.description}</p></div>
+        <span class="paper-link">阅读论文解读 →</span>
+      </a>`).join('')}
+    </div>
+    <p class="paper-note">论文解读会区分论文报告的结果与我们的解释；实验条件、数字和结论以原文为准。</p>`;
 } });

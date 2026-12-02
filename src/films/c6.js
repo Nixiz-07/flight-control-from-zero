@@ -88,26 +88,6 @@
     BN.map((_, i) => block(i, i === 6 ? 'dim' : 'hl').replace(' style="cursor:pointer"', '')).join('') + blockArrows('acc', 0) + led(0, 1.6) + led(1, 1.6) + led(3, 0.8) + led(4, 0.2) + led(5, 0.2) +
     g('hz0', bracket(0, 2, '约 100 次/秒', 'sv-n', 'warn')) + g('hz1', bracket(3, 3, '约 200 次/秒', 'sv-n', 'warn')) + g('hz2', bracket(4, 5, '可到 800 次/秒', 'sv-n', 'warn')),
     '位置环到角速度环：越往里算得越快（心跳圆点已放慢）'), 540);
-  /* the setpoint-type picker */
-  const BL_E = { pos: 0, vel: 1, acc: 2, att: 3, ctbr: 4, tt: 5, act: 6 };
-  const TYPES = {
-    pos: { name: '位置', ros: 'TrajectorySetpoint（position 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标位置 x, y, z（NED，米）和航向；速度、加速度可同时给，让 PX4 提前动起来（叫前馈）', est: '位置', px4: '全部：位置环到电机分配；还会帮你限速（MPC_XY_VEL_MAX 等）、限倾角（MPC_TILTMAX_AIR）', you: '给出合理的目标点（例如一条平滑的轨迹）' },
-    vel: { name: '速度', ros: 'TrajectorySetpoint（velocity 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标速度（NED，m/s）', est: '速度', px4: '速度环及以内', you: '想去哪里：位置误差要你自己换算成速度' },
-    acc: { name: '加速度', ros: 'TrajectorySetpoint（acceleration 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标加速度（NED，m/s²）', est: '姿态', px4: '把加速度换成倾角和推力（要用悬停推力），再跑姿态环、角速度环', you: '位置和速度的反馈' },
-    att: { name: '姿态 + 推力', ros: 'VehicleAttitudeSetpoint', mav: 'SET_ATTITUDE_TARGET（四元数 + 推力）', what: '目标姿态四元数（FRD 到 NED，第 2 章）+ 0–1 的总推力', est: '姿态', px4: '姿态环、角速度环、电机分配', you: '算出要歪多少、总推力多大（包括悬停要多大推力）' },
-    ctbr: { name: 'CTBR', ros: 'VehicleRatesSetpoint', mav: 'SET_ATTITUDE_TARGET（角速度 + 推力）', what: '三个机体角速度（FRD，rad/s）+ 0–1 的总推力', est: '角速度（陀螺仪）', px4: '只跑角速度环和电机分配', you: '位置、速度、姿态三层，以及悬停要多大推力' },
-    tt: { name: '推力 + 力矩', ros: 'VehicleThrustSetpoint + VehicleTorqueSetpoint', mav: '官方 offboard 文档的 MAVLink 部分没有列出', what: '0–1 的总推力和三轴归一化力矩（FRD）', est: '不需要', px4: '只做电机分配', you: '连角速度环也要自己做；官方文档提醒：绕过所有内部控制环，务必小心' },
-    act: { name: '直接给电机', ros: 'ActuatorMotors', mav: '官方 offboard 文档的 MAVLink 部分没有列出', what: '每个电机 0–1 的指令', est: '不需要', px4: '不做任何控制计算', you: '全部，包括混控（第 3 章）' },
-  };
-  function typeSvg(k) {
-    const T = TYPES[k], e = BL_E[k];
-    let b = chainBase(e);
-    b += S.box(0, BY(e) - 4, 128, 44, '外部电脑发', T.name, 'px') + S.arrow(128, BY(e) + 18, BX - 2, BY(e) + 18, { c: 'warn', w: 2.5 });
-    if (e > 0) b += bracket(0, e - 1, '要你自己算', 'sv-s warn', 'warn');
-    if (e < 6) b += bracket(e, 5, e === 5 ? 'PX4 只做这一块' : 'PX4 还在跑', 'sv-s acc', 'acc');
-    return wide(S.svg(540, 356, b, '指令类型：' + T.name), 440);
-  }
-
   /* ---------- figure: the CTBR command walks into PX4 (steps 1-3; 540 wide) ---------- */
   const PN = ['位置环', '速度环', '姿态环', '角速度环', '电机分配'];
   const figWalk = wide(S.svg(540, 332,
@@ -143,23 +123,10 @@
   /* ---------------- demos ---------------- */
   /* demo 1: pick a setpoint type, see which blocks stay in PX4 (buttons or click a block of the figure) */
   function pick(box, api) {
-    const d = K.demo(box, '动手', '选一种指令，看 PX4 还剩哪几环', '');
-    const ctl = K.box(d, 'controls');
-    const seen = new Set();
-    const typ = K.seg(ctl, { label: '外部电脑发的指令类型', options: [['pos', '位置'], ['vel', '速度'], ['acc', '加速度'], ['att', '姿态 + 推力'], ['ctbr', 'CTBR'], ['tt', '推力 + 力矩'], ['act', '直接给电机']], value: 'ctbr', on: () => paint() });
-    const fig = K.box(d, 'cvs');
-    const info = K.box(d, 'tblwrap');
-    fig.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) typ.set(b.dataset.k); });
-    K.box(d, 'assume', '<b>简化：</b>这不是飞行仿真，只是示意 PX4 的逻辑。哪些环开着、要哪种估计、对应哪个消息，按 PX4 官方 offboard 文档的表和 v1.18 源码。');
-    function paint() {
-      const T = TYPES[typ.v];
-      fig.innerHTML = K.fig(typeSvg(typ.v), '');
-      info.innerHTML = `<table class="tbl"><tr><th style="width:9em">你发什么</th><td>${T.what}</td></tr><tr><th>PX4 还替你做</th><td>${T.px4}</td></tr><tr><th>你得自己负责</th><td>${T.you}</td></tr></table>` +
-        K.more('展开：消息名、需要的估计', `<table class="tbl"><tr><th style="width:9em">ROS 2 消息</th><td>${T.ros}，配合 offboard_control_mode 里对应的开关（至少每秒 2 次）</td></tr><tr><th>MAVLink 消息</th><td>${T.mav}</td></tr><tr><th>PX4 需要的估计</th><td>${T.est}</td></tr></table>`);
-      seen.add(typ.v);
-      if (seen.size >= KEYS.length) api.done('从“位置”一路试到“直接给电机”：你自己要算的层越来越多，PX4 还在跑的越来越少。');
-    }
-    paint();
+    K.controlLevels(box, {
+      hint: '',
+      onComplete: () => api.done('从“位置”一路试到“直接给电机”：你自己要算的层越来越多，PX4 还在跑的越来越少。')
+    });
   }
 
   /* demo 2: stream the setpoint, stop it, watch the offboard-loss failsafe */

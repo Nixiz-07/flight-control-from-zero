@@ -63,7 +63,10 @@
     nav.innerHTML = `<a class="brand" href="#home"><span class="mk">${mark}</span><span>飞控从零学起</span></a><p class="brand-sub">从无人机基础到读懂飞控论文，每章一段点击式导览</p>
       ${hasIntro() ? `<a class="nav-intro" href="#intro" ${cur === 'intro' ? 'aria-current="page"' : ''}>${K.icon('player-play', { size: 14 })}<span>序章：这门课怎么学<small>约 3 分钟</small></span></a>` : ''}
       ${PARTS.map(P => `<p class="part">${P.name}</p><ol class="route">${P.ids.map(item).join('')}</ol>`).join('')}
-      <p class="part">论文精选</p><ol class="route"><li class="wpi wip"><a class="wp" href="#papers" ${cur === 'papers' ? 'aria-current="page"' : ''}><span class="n">文</span><span class="t">论文精选<small>建设中</small></span></a></li></ol>`;
+      <p class="part">论文精选</p><ol class="route">
+        <li class="wpi ok"><a class="wp" href="#papers" ${cur === 'papers' ? 'aria-current="page"' : ''}><span class="n">文</span><span class="t">论文列表</span></a></li>
+        ${K.papers.map(paper => `<li class="wpi ok"><a class="wp" href="#${paper.id}" ${cur === paper.id ? 'aria-current="page"' : ''}><span class="n">↗</span><span class="t">${paper.title}</span></a></li>`).join('')}
+      </ol>`;
     const a = nav.querySelector('.route a[aria-current="page"]');
     if (a && a.scrollIntoView && getComputedStyle(nav).position !== 'sticky') a.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
@@ -90,7 +93,7 @@
       return `<section class="leg"><header class="leg-h"><span class="leg-k">第${['一', '二', '三', '四'][k] || (k + 1)}程</span><h3>${P.name}</h3><span class="leg-m">第 ${a}–${b} 章 · 约 ${(m / 60).toFixed(1)} 小时 · 已完成 ${dn} / ${P.ids.length}</span></header>
         <ol class="wps">${P.ids.map(c => wp(c, CH.indexOf(c))).join('')}${extra || ''}</ol></section>`;
     };
-    const fin = `<li class="wpt fin wip" data-k="${CH.length}"><a class="wpa" href="#papers" data-k="${CH.length}" aria-label="终点：论文精选。每篇论文一张卡片。建设中"><span class="dot" aria-hidden="true">${K.icon('flag', { size: 15 })}</span><span class="wl"><span class="wn">终点 <em>建设中</em></span><span class="wt">论文精选</span><span class="ws">每篇一张卡片：问题、方法、实验、关键数字和局限</span></span></a></li>`;
+    const fin = `<li class="wpt fin" data-k="${CH.length}"><a class="wpa" href="#papers" data-k="${CH.length}" aria-label="终点：论文精选。阅读论文卡片和解读"><span class="dot" aria-hidden="true">${K.icon('flag', { size: 15 })}</span><span class="wl"><span class="wn">终点</span><span class="wt">论文精选</span><span class="ws">从论文卡片进入专题解读</span></span></a></li>`;
     el.innerHTML = `
 <section class="hx">
   <div class="hx-copy">

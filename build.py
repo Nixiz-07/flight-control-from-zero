@@ -27,9 +27,11 @@ if (src / "films" / "intro.js").exists() and "intro" not in _skip:
     films.append("films/intro.js")
 
 
+papers = ["papers/" + p.name for p in sorted((src / "papers").glob("*.js"))]
+
 def order():
     """script order: toolkit, 3D viewer + film stages, shared components, film engine, chapter films, papers, (showcases), shell router"""
-    return ["kit.js", "d3.js", "stage3d.js", "stage2d.js"] + ui_parts + ["film.js"] + films + ["papers.js"] + ui_demo + ["app.js"]
+    return ["kit.js", "d3.js", "stage3d.js", "stage2d.js"] + ui_parts + ["film.js"] + films + ["papers.js"] + papers + ui_demo + ["app.js"]
 
 
 def build_html(extra_head=""):
@@ -38,7 +40,7 @@ def build_html(extra_head=""):
 
 
 def assets_map():
-    files = sorted((here / "assets").glob("*.gltf.json")) + [here / "assets" / "LICENSES.md"] + sorted((here / "assets" / "img").glob("*"))
+    files = sorted((here / "assets").glob("*.gltf.json")) + [here / "assets" / "LICENSES.md"] + sorted((here / "assets" / "img").rglob("*"))
     return {str(p.relative_to(here)): str(p.relative_to(here)) for p in files if p.is_file()}
 
 

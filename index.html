@@ -2118,6 +2118,121 @@ const K = { lessons: [] };
   };
 })();
 
+/* Shared PX4 control-layer explorer. Used by chapter 6 and paper detail pages.
+   PX4 v1.18 interface data carried over from src/c6.js; this is a logic diagram, not a flight simulation. */
+(() => {
+const TYPES = {
+  pos: { e: 0, name: '位置', ros: 'TrajectorySetpoint（position 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标位置 x, y, z（NED，米）和航向；速度、加速度可同时给，让 PX4 提前动起来（叫前馈）', est: '位置', px4: '全部：位置环到电机分配；还会帮你限速（MPC_XY_VEL_MAX 等）、限倾角（MPC_TILTMAX_AIR）', you: '给出合理的目标点（例如一条平滑的轨迹）' },
+  vel: { e: 1, name: '速度', ros: 'TrajectorySetpoint（velocity 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标速度（NED，m/s）', est: '速度', px4: '速度环及以内', you: '想去哪里：位置误差要你自己换算成速度' },
+  acc: { e: 2, name: '加速度', ros: 'TrajectorySetpoint（acceleration 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标加速度（NED，m/s²）', est: '姿态', px4: '把加速度换成倾角和推力（要用悬停推力），再跑姿态环、角速度环', you: '位置和速度的反馈' },
+  att: { e: 3, name: '姿态 + 推力', ros: 'VehicleAttitudeSetpoint', mav: 'SET_ATTITUDE_TARGET（四元数 + 推力）', what: '目标姿态四元数（FRD 到 NED，第 2 章）+ 0–1 的总推力', est: '姿态', px4: '姿态环、角速度环、电机分配', you: '算出要歪多少、总推力多大（包括悬停要多大推力）' },
+  ctbr: { e: 4, name: 'CTBR', ros: 'VehicleRatesSetpoint', mav: 'SET_ATTITUDE_TARGET（角速度 + 推力）', what: '三个机体角速度（FRD，rad/s）+ 0–1 的总推力', est: '角速度（陀螺仪）', px4: '只跑角速度环和电机分配', you: '位置、速度、姿态三层，以及悬停要多大推力' },
+  tt: { e: 5, name: '推力 + 力矩', ros: 'VehicleThrustSetpoint + VehicleTorqueSetpoint', mav: '官方 offboard 文档的 MAVLink 部分没有列出', what: '0–1 的总推力和三轴归一化力矩（FRD）', est: '不需要', px4: '只做电机分配', you: '连角速度环也要自己做；官方文档提醒：绕过所有内部控制环，务必小心' },
+  act: { e: 6, name: '直接给电机', ros: 'ActuatorMotors', mav: '官方 offboard 文档的 MAVLink 部分没有列出', what: '每个电机 0–1 的指令', est: '不需要', px4: '不做任何控制计算', you: '全部，包括混控（第 3 章）' },
+};
+
+  const KEYS = Object.keys(TYPES);
+  const BLOCKS = [
+    ['位置环', '位置 → 速度'], ['速度环', '速度 → 加速度'],
+    ['换算', '加速度 → 姿态 + 推力'], ['姿态环', '姿态 → 角速度'],
+    ['角速度环', '角速度 → 力矩'], ['电机分配', '力矩 + 推力 → 电机'],
+    ['电调 → 电机', '硬件仍然执行指令']
+  ];
+  const style = document.createElement('style');
+  style.textContent = `
+    .control-levels .controls { display: block; }
+    .control-levels .level-figure { min-width: 0; }
+    .control-levels .level-figure figure { width: 100%; max-width: 560px; margin-inline: auto; }
+    .control-levels .level-compact { display: none; }
+    @media (max-width: 560px) {
+      .control-levels .level-wide { display: none; }
+      .control-levels .level-compact { display: block; }
+    }
+    .control-levels [data-k] { cursor: pointer; }
+    .control-levels [data-k]:focus-visible { outline: none; }
+    .control-levels [data-k]:focus-visible rect { stroke: var(--warn); stroke-width: 3; }
+    .control-levels .tbl { overflow-wrap: anywhere; }
+    .control-levels .tbl th { width: 8em; }
+    .control-levels details.more { margin-top: 10px; }
+    .control-levels .level-status { color: var(--accent); font-size: 14px; }
+  `;
+  document.head.appendChild(style);
+
+  function diagram(key, compact = false) {
+    const S = K.S, T = TYPES[key], y = i => (compact ? 70 : 10) + i * 52;
+    const x = compact ? 40 : 150, width = compact ? 270 : 230, center = x + width / 2;
+    const bracket = (first, last, label, color) =>
+      `<path d="M394 ${y(first)} h8 V${y(last) + 38} h-8" class="sv-l-${color}"/>` +
+      S.text(412, (y(first) + y(last) + 38) / 2 + 4, label, 'sv-s ' + color, 'start');
+    let body = BLOCKS.map(([name, sub], i) => {
+      const skipped = i < T.e, hardware = i === 6;
+      const state = hardware ? '硬件执行' : skipped ? '由外部控制器负责' : 'PX4 计算';
+      return `<g data-k="${KEYS[i]}" role="button" tabindex="0" aria-pressed="${KEYS[i] === key}" aria-label="切换为${TYPES[KEYS[i]].name}指令；${name}：${state}">` +
+        S.box(x, y(i), width, 38, name, skipped ? '外部控制器负责' : sub, skipped ? 'dim' : hardware ? '' : 'hl') + '</g>' +
+        (i < 6 ? S.arrow(center, y(i) + 38, center, y(i + 1) - 1, { c: i >= T.e ? 'acc' : 'soft', dash: i < T.e }) : '');
+    }).join('');
+    if (compact) {
+      body += S.box(4, 4, 306, 44, '外部电脑发：' + T.name, '橙色箭头指向接手位置', 'px') +
+        S.path([[20, 48], [20, y(T.e) + 19], [38, y(T.e) + 19]], { c: 'warn' });
+    } else {
+      body += S.box(0, y(T.e) - 2, 128, 42, '外部电脑发', T.name, 'px') +
+        S.arrow(128, y(T.e) + 19, 148, y(T.e) + 19, { c: 'warn', w: 2.5 });
+      if (T.e > 0) body += bracket(0, T.e - 1, '要你自己算', 'warn');
+      if (T.e < 6) body += bracket(T.e, 5, 'PX4 还在跑', 'acc');
+    }
+    // SVG contains interactive controls, so expose it as a group rather than a flattened image.
+    return S.svg(compact ? 320 : 540, compact ? 430 : 366, body, '指令层级：' + T.name)
+      .replace('role="img"', `role="group" class="level-${compact ? 'compact' : 'wide'}"`);
+  }
+
+  K.controlLevels = function (parent, options = {}) {
+    const d = K.demo(parent, '动手', '选一种指令，看 PX4 还剩哪几环',
+      options.hint ?? '点按钮或图里的方块，从“位置”一路点到“直接给电机”：灰色块由外部控制器负责，蓝绿色块仍由 PX4 计算。下面的表说明你要自己负责什么。');
+    d.classList.add('control-levels');
+    const ctl = K.box(d, 'controls');
+    const seen = new Set();
+    let completed = false;
+    const typ = K.seg(ctl, {
+      label: '外部电脑发的指令类型', options: KEYS.map(key => [key, TYPES[key].name]),
+      value: KEYS.includes(options.value) ? options.value : 'ctbr', on: () => paint()
+    });
+    const status = K.box(d, 'level-status');
+    status.setAttribute('role', 'status');
+    const fig = K.box(d, 'level-figure');
+    const info = K.box(d, 'tblwrap');
+    const set = value => { if (KEYS.includes(value)) typ.set(value); };
+    fig.addEventListener('click', event => {
+      const block = event.target.closest('[data-k]');
+      if (block) set(block.dataset.k);
+    });
+    fig.addEventListener('keydown', event => {
+      const block = event.target.closest('[data-k]');
+      if (block && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        const key = block.dataset.k;
+        const layout = block.closest('svg').classList.contains('level-compact') ? 'level-compact' : 'level-wide';
+        set(key);
+        fig.querySelector(`.${layout} [data-k="${key}"]`).focus();
+      }
+    });
+    K.box(d, 'assume', '<b>简化：</b>这是 PX4 控制层级示意，不是飞行仿真。灰色表示相应功能交给外部控制器，电调与电机仍然工作；状态估计、通信和失效保护不在这条控制链中。消息对应 PX4 v1.18。');
+    function paint() {
+      const T = TYPES[typ.v];
+      status.textContent = `当前：${T.name} · PX4 保留 ${6 - T.e} 个控制/分配环节（不含硬件）`;
+      fig.innerHTML = K.fig(diagram(typ.v) + diagram(typ.v, true), '灰色：外部控制器负责 · 蓝绿：PX4 计算 · 最后一块：硬件执行');
+      info.innerHTML = `<table class="tbl"><tbody><tr><th scope="row">你发什么</th><td>${T.what}</td></tr><tr><th scope="row">PX4 还替你做</th><td>${T.px4}</td></tr><tr><th scope="row">你得自己负责</th><td>${T.you}</td></tr></tbody></table>` +
+        K.more('展开：消息名、需要的估计', `<div class="tblwrap"><table class="tbl"><tbody><tr><th scope="row">ROS 2 消息</th><td>${T.ros}；配合 OffboardControlMode 对应开关，持续发送大于 2 Hz 的存活信号</td></tr><tr><th scope="row">MAVLink 消息</th><td>${T.mav}</td></tr><tr><th scope="row">该层级的估计要求</th><td>${T.est}（指 PX4 此指令层级的要求，不代表外部控制器无需状态观测）</td></tr></tbody></table></div>`);
+      seen.add(typ.v);
+      if (!completed && seen.size === KEYS.length) {
+        completed = true;
+        options.onComplete?.();
+      }
+    }
+    paint();
+    return { el: d, set, get value() { return typ.v; } };
+  };
+})();
+
 'use strict';
 /* Instrument panel (loaded after kit.js). API doc: UI_GUIDE.md "Instrument panel (ui_panel.js)"; showcase: #uipanel (--ui build).
 
@@ -2462,6 +2577,54 @@ svg.scope .pn-area { fill: var(--panel) }
     }
     return t;
   };
+})();
+
+/* Shared presentation for the paper catalogue and detail pages. */
+(() => {
+  if (!document.getElementById('paper-page-styles')) {
+    const style = document.createElement('style');
+    style.id = 'paper-page-styles';
+    style.textContent = `
+      .paper-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 8px }
+      .paper-card { min-height: 205px; justify-content: space-between; padding: 20px; }
+      .paper-card .paper-tag { color: var(--warn); font: 600 12px var(--f-mono); letter-spacing: .06em; text-transform: uppercase }
+      .paper-card .paper-title { font: 700 21px/1.3 var(--f-head); margin-top: 9px }
+      .paper-card .paper-desc { color: var(--soft); font-size: 14.5px; line-height: 1.6; margin-top: 10px }
+      .paper-card .paper-link { color: var(--accent); font-size: 13.5px; margin-top: 14px }
+      .paper-note { max-width: 76ch; color: var(--soft); font-size: 14px; }
+      .paper-body { display: flex; flex-direction: column; gap: 14px; }
+      .paper-body > p { max-width: 74ch; }
+      .paper-body .paper-section { display: flex; flex-direction: column; gap: 10px; max-width: 78ch; }
+      .paper-body h2 { margin-top: 20px; }
+      .paper-body h3 { margin-top: 4px; }
+      .paper-callout { border-left: 3px solid var(--accent); background: var(--tint); border-radius: 0 10px 10px 0; padding: 14px 18px; max-width: 74ch; }
+      .paper-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
+      .paper-flow > div { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 12px; }
+      .paper-flow b { display: block; color: var(--accent); margin-bottom: 4px; }
+      .paper-flow span { color: var(--soft); font-size: 13px; line-height: 1.5; }
+      .paper-caveat { border: 1px solid color-mix(in oklab, var(--warn) 45%, var(--line)); background: var(--warnbg); border-radius: 10px; padding: 14px 18px; max-width: 74ch; }
+      .paper-links { display: flex; flex-wrap: wrap; gap: 8px; }
+      .paper-links a { border: 1px solid var(--line); background: var(--panel); padding: 6px 10px; border-radius: 7px; text-decoration: none; font-size: 13.5px; }
+      .paper-kicker { font: 600 12px var(--f-mono); letter-spacing: .06em; color: var(--warn); }
+      .paper-figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-width: 820px; }
+      .paper-figure img { display: block; width: 100%; height: auto; border-radius: 7px; }
+      .paper-figure figcaption { color: var(--soft); font-size: 13px; line-height: 1.55; padding: 9px 4px 0; }
+      .paper-flow.method { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+      .paper-diagram { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; }
+      .paper-diagram .node { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; text-align: center; font-size: 13px; }
+      .paper-diagram .node b { display: block; color: var(--accent); }
+      .paper-diagram .arr { color: var(--warn); font: 600 20px var(--f-mono); }
+      .paper-equation { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; font: 500 18px/1.7 var(--f-mono); max-width: 74ch; }
+      .paper-table-wrap { overflow-x: auto; max-width: 900px; border: 1px solid var(--line); border-radius: 10px; }
+      .paper-table { border-collapse: collapse; min-width: 760px; width: 100%; background: var(--panel); font-size: 13.5px; }
+      .paper-table th, .paper-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: center; font-variant-numeric: tabular-nums; }
+      .paper-table th { background: var(--grid); font-weight: 600; }
+      .paper-table tr.ours { background: var(--tint); }
+      .paper-table td:first-child, .paper-table th:first-child { text-align: left; }
+      @media (max-width: 560px) { .paper-diagram { grid-template-columns: 1fr; } .paper-diagram .arr { transform: rotate(90deg); text-align: center; } }
+    `;
+    document.head.appendChild(style);
+  }
 })();
 
 'use strict';
@@ -3887,7 +4050,7 @@ a.flm-next:hover{border-color:var(--accent)}
       if (k === 'Escape') { if (root.classList.contains('drawer-open')) { closeDrawer(); e.preventDefault(); } return; }
       if (root.classList.contains('drawer-open')) return;
       if (t && t.closest && (t.closest('input, select, textarea, [contenteditable]') || (t.closest('.flm-w') && /^Arrow/.test(k)))) return;
-      if ((k === ' ' || k === 'Enter') && t && t.closest && t.closest('button, a')) return;
+      if ((k === ' ' || k === 'Enter') && t && t.closest && t.closest('button, a, [role="button"]')) return;
       let used = true;
       if (k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter') next('key');
       else if (k === 'ArrowLeft' || k === 'PageUp') prev();
@@ -7014,26 +7177,6 @@ ${lock ? '<div style="margin-top:8px;color:var(--bad);font-family:var(--f-body);
     BN.map((_, i) => block(i, i === 6 ? 'dim' : 'hl').replace(' style="cursor:pointer"', '')).join('') + blockArrows('acc', 0) + led(0, 1.6) + led(1, 1.6) + led(3, 0.8) + led(4, 0.2) + led(5, 0.2) +
     g('hz0', bracket(0, 2, '约 100 次/秒', 'sv-n', 'warn')) + g('hz1', bracket(3, 3, '约 200 次/秒', 'sv-n', 'warn')) + g('hz2', bracket(4, 5, '可到 800 次/秒', 'sv-n', 'warn')),
     '位置环到角速度环：越往里算得越快（心跳圆点已放慢）'), 540);
-  /* the setpoint-type picker */
-  const BL_E = { pos: 0, vel: 1, acc: 2, att: 3, ctbr: 4, tt: 5, act: 6 };
-  const TYPES = {
-    pos: { name: '位置', ros: 'TrajectorySetpoint（position 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标位置 x, y, z（NED，米）和航向；速度、加速度可同时给，让 PX4 提前动起来（叫前馈）', est: '位置', px4: '全部：位置环到电机分配；还会帮你限速（MPC_XY_VEL_MAX 等）、限倾角（MPC_TILTMAX_AIR）', you: '给出合理的目标点（例如一条平滑的轨迹）' },
-    vel: { name: '速度', ros: 'TrajectorySetpoint（velocity 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标速度（NED，m/s）', est: '速度', px4: '速度环及以内', you: '想去哪里：位置误差要你自己换算成速度' },
-    acc: { name: '加速度', ros: 'TrajectorySetpoint（acceleration 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标加速度（NED，m/s²）', est: '姿态', px4: '把加速度换成倾角和推力（要用悬停推力），再跑姿态环、角速度环', you: '位置和速度的反馈' },
-    att: { name: '姿态 + 推力', ros: 'VehicleAttitudeSetpoint', mav: 'SET_ATTITUDE_TARGET（四元数 + 推力）', what: '目标姿态四元数（FRD 到 NED，第 2 章）+ 0–1 的总推力', est: '姿态', px4: '姿态环、角速度环、电机分配', you: '算出要歪多少、总推力多大（包括悬停要多大推力）' },
-    ctbr: { name: 'CTBR', ros: 'VehicleRatesSetpoint', mav: 'SET_ATTITUDE_TARGET（角速度 + 推力）', what: '三个机体角速度（FRD，rad/s）+ 0–1 的总推力', est: '角速度（陀螺仪）', px4: '只跑角速度环和电机分配', you: '位置、速度、姿态三层，以及悬停要多大推力' },
-    tt: { name: '推力 + 力矩', ros: 'VehicleThrustSetpoint + VehicleTorqueSetpoint', mav: '官方 offboard 文档的 MAVLink 部分没有列出', what: '0–1 的总推力和三轴归一化力矩（FRD）', est: '不需要', px4: '只做电机分配', you: '连角速度环也要自己做；官方文档提醒：绕过所有内部控制环，务必小心' },
-    act: { name: '直接给电机', ros: 'ActuatorMotors', mav: '官方 offboard 文档的 MAVLink 部分没有列出', what: '每个电机 0–1 的指令', est: '不需要', px4: '不做任何控制计算', you: '全部，包括混控（第 3 章）' },
-  };
-  function typeSvg(k) {
-    const T = TYPES[k], e = BL_E[k];
-    let b = chainBase(e);
-    b += S.box(0, BY(e) - 4, 128, 44, '外部电脑发', T.name, 'px') + S.arrow(128, BY(e) + 18, BX - 2, BY(e) + 18, { c: 'warn', w: 2.5 });
-    if (e > 0) b += bracket(0, e - 1, '要你自己算', 'sv-s warn', 'warn');
-    if (e < 6) b += bracket(e, 5, e === 5 ? 'PX4 只做这一块' : 'PX4 还在跑', 'sv-s acc', 'acc');
-    return wide(S.svg(540, 356, b, '指令类型：' + T.name), 440);
-  }
-
   /* ---------- figure: the CTBR command walks into PX4 (steps 1-3; 540 wide) ---------- */
   const PN = ['位置环', '速度环', '姿态环', '角速度环', '电机分配'];
   const figWalk = wide(S.svg(540, 332,
@@ -7069,23 +7212,10 @@ ${lock ? '<div style="margin-top:8px;color:var(--bad);font-family:var(--f-body);
   /* ---------------- demos ---------------- */
   /* demo 1: pick a setpoint type, see which blocks stay in PX4 (buttons or click a block of the figure) */
   function pick(box, api) {
-    const d = K.demo(box, '动手', '选一种指令，看 PX4 还剩哪几环', '');
-    const ctl = K.box(d, 'controls');
-    const seen = new Set();
-    const typ = K.seg(ctl, { label: '外部电脑发的指令类型', options: [['pos', '位置'], ['vel', '速度'], ['acc', '加速度'], ['att', '姿态 + 推力'], ['ctbr', 'CTBR'], ['tt', '推力 + 力矩'], ['act', '直接给电机']], value: 'ctbr', on: () => paint() });
-    const fig = K.box(d, 'cvs');
-    const info = K.box(d, 'tblwrap');
-    fig.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) typ.set(b.dataset.k); });
-    K.box(d, 'assume', '<b>简化：</b>这不是飞行仿真，只是示意 PX4 的逻辑。哪些环开着、要哪种估计、对应哪个消息，按 PX4 官方 offboard 文档的表和 v1.18 源码。');
-    function paint() {
-      const T = TYPES[typ.v];
-      fig.innerHTML = K.fig(typeSvg(typ.v), '');
-      info.innerHTML = `<table class="tbl"><tr><th style="width:9em">你发什么</th><td>${T.what}</td></tr><tr><th>PX4 还替你做</th><td>${T.px4}</td></tr><tr><th>你得自己负责</th><td>${T.you}</td></tr></table>` +
-        K.more('展开：消息名、需要的估计', `<table class="tbl"><tr><th style="width:9em">ROS 2 消息</th><td>${T.ros}，配合 offboard_control_mode 里对应的开关（至少每秒 2 次）</td></tr><tr><th>MAVLink 消息</th><td>${T.mav}</td></tr><tr><th>PX4 需要的估计</th><td>${T.est}</td></tr></table>`);
-      seen.add(typ.v);
-      if (seen.size >= KEYS.length) api.done('从“位置”一路试到“直接给电机”：你自己要算的层越来越多，PX4 还在跑的越来越少。');
-    }
-    paint();
+    K.controlLevels(box, {
+      hint: '',
+      onComplete: () => api.done('从“位置”一路试到“直接给电机”：你自己要算的层越来越多，PX4 还在跑的越来越少。')
+    });
   }
 
   /* demo 2: stream the setpoint, stop it, watch the offboard-loss failsafe */
@@ -14968,11 +15098,164 @@ function fly(o) {
   });
 })();
 
-/* 论文精选：placeholder for the selected-papers part (content to be added later; one card per paper). */
-K.add({ id: 'papers', num: '文', title: '论文精选', sub: '建设中：之后在这里收录精选论文', render(el) {
-  el.innerHTML = `<p class="lead1">这一部分还在建设中。</p>
-<p>之后会在这里收录精选论文：每篇一张卡片，写清要解决的问题、方法、实验设置、关键数字和局限，并链接到前面对应的章节。</p>`;
+/* Paper catalogue and registration. Detail modules load after this file, before app.js. */
+K.papers = [];
+K.addPaper = paper => {
+  K.papers.push(paper);
+  K.add(paper);
+};
+K.add({ id: 'papers', num: '文', title: '论文精选', render(el) {
+  el.innerHTML = `<p class="lede">把飞控论文拆成能读懂、能和课程知识对照的解读。</p>
+    <div class="paper-list" aria-label="论文列表">
+      ${K.papers.map(paper => `<a class="card paper-card" href="#${paper.id}">
+        <div><span class="paper-tag">论文解读 · 学习与控制</span><div class="paper-title">${paper.title}</div>
+        <p class="paper-desc">${paper.description}</p></div>
+        <span class="paper-link">阅读论文解读 →</span>
+      </a>`).join('')}
+    </div>
+    <p class="paper-note">论文解读会区分论文报告的结果与我们的解释；实验条件、数字和结论以原文为准。</p>`;
 } });
+
+/* Paper detail. Registered before app.js; #paper1 remains the public route. */
+(() => {
+  K.addPaper({ id: 'paper1', num: '论文解读',
+    description: '仿真中直接学习电机 RPM 控制：TD3、不对称 Actor–Critic 和课程学习如何帮助四旋翼快速训练并迁移到真实 Crazyflie。', title: 'Learning to Fly in Seconds', sub: '从仿真训练到真实飞行：端到端学习电机控制', render(el) {
+    el.classList.add('paper-body');
+    el.innerHTML = `
+      <p class="paper-kicker">论文导读 · 强化学习 / 端到端控制 / Sim-to-Real</p>
+      <p class="lede">这项工作把学习策略直接接到四个电机上：Actor 输出各旋翼的 RPM 指令，而不是依赖预先设计的 PX4 位置、姿态或角速度级联控制器。作者关注的是如何让这种低层策略训练得快、训练得稳，并能从仿真迁移到真实 Crazyflie。</p>
+      <div class="paper-callout"><b>先澄清标题：</b>“Seconds”指高效仿真训练达到可用飞行策略所需的墙钟时间，论文图中约 30 万训练步对应约 18 秒。它不是说真实无人机只飞几秒就完成在线学习。</div>
+
+      <section class="paper-section">
+        <h2>从级联控制走向直接电机控制</h2>
+        <p>常见飞控把问题分成多层：位置环给出姿态和推力目标，姿态环再给角速度目标，角速度环计算力矩，最后混控器把推力和力矩分配到各电机。每层都更容易单独设计，但策略需要通过多层接口才能影响电机。</p>
+        <p>本文的 Actor 直接输出四个旋翼的转速指令（RPM）。这样学习器可以直接针对最终飞行效果优化，同时也必须自己学会处理电机响应、姿态变化和位置误差之间的耦合。</p>
+        <div id="paper1-control-levels"></div>
+        <div class="paper-callout"><b>本文位于“直接给电机”这一层：</b>Actor 一次给出四个旋翼的 RPM 目标，控制策略承担位置、速度、姿态、角速度控制和电机分配所实现的功能，但网络内部并不要求显式复刻这些控制环。</div>
+        <p><b>层级相同，接口不同：</b>上图使用第 6 章的 PX4 架构帮助定位。PX4 的 ActuatorMotors 是归一化电机指令，不是 RPM 数值；本文使用 Crazyflie，不能把论文的 RPM 输出直接当成该 PX4 消息发送。电调、驱动和电机响应仍然存在，状态观测也仍然需要。</p>
+        <p><a href="#c6-pick">回到第 6 章，查看 PX4 指令层级 →</a></p>
+      </section>
+
+      <section class="paper-section">
+        <h2>为什么直接输出 RPM 更难？</h2>
+        <p>策略动作在电机端变化得很快，但飞行任务通常以位置或轨迹误差来评分。动作的影响要经过电机、角速度、姿态、加速度和位置等环节逐步传递。探索噪声如果变化过快，可能先被这些动力学环节滤掉，回报就很难告诉学习器哪次电机动作更好。</p>
+        <div class="paper-diagram" aria-label="电机命令到位置误差的影响链">
+          <div class="node"><b>RPM 命令</b>四个电机动作</div><span class="arr">→</span>
+          <div class="node"><b>电机与机体</b>转速、推力、力矩</div><span class="arr">→</span>
+          <div class="node"><b>飞行结果</b>加速度、位置误差、奖励</div>
+        </div>
+        <p>因此训练不只需要“正确的奖励”，也需要高样本效率、稳定的探索方式，以及能在仿真中忠实表达电机延迟的动力学。</p>
+      </section>
+
+      <section class="paper-section">
+        <h2>核心方法：TD3 + 不对称 Actor–Critic</h2>
+        <div class="paper-flow method">
+          <div><b>TD3</b><span>离策略算法，从 Replay Buffer 重用经验；双 Critic 和目标策略平滑用于降低 Q 值过估计带来的问题。</span></div>
+          <div><b>不对称观测</b><span>部署时 Actor 只用真实平台可获得的观测；训练时 Critic 还能看到电机实际转速和扰动等特权状态。</span></div>
+          <div><b>动作历史 H</b><span>Actor 输入近期动作历史，弥补真实飞行中无法直接测得电机实际转速的问题，并帮助处理延迟。</span></div>
+          <div><b>课程学习</b><span>逐步调整奖励权重，并同步衰减探索噪声，让训练先学会持续飞行，再收紧跟踪要求。</span></div>
+        </div>
+        <div class="paper-diagram" aria-label="不对称 Actor Critic 训练和部署示意">
+          <div class="node"><b>Actor 观测</b>p、R、v、ω、动作历史 H</div><span class="arr">→</span>
+          <div class="node"><b>Actor</b>输出四个 RPM 指令</div><span class="arr">→</span>
+          <div class="node"><b>四旋翼</b>真实部署时执行</div>
+        </div>
+        <p><b>训练时的 Critic</b>额外读取仿真中的电机实际转速、外力和外力矩，帮助判断动作价值；这些仿真特权信息不会作为 Actor 的部署输入。</p>
+      </section>
+
+      <section class="paper-section">
+        <h2>电机延迟：很小的模型，关键的影响</h2>
+        <p>论文用一阶低通模型描述 RPM 命令不能瞬间变成实际转速。目标转速变化得越快，实际转速的响应滞后越明显：</p>
+        <div class="paper-equation">dω<sub>m</sub>/dt = (ω<sub>sp</sub> − ω<sub>m</sub>) / τ<sub>m</sub></div>
+        <p>其中 ω<sub>sp</sub> 是转速设定值，ω<sub>m</sub> 是电机实际转速，τ<sub>m</sub> 是时间常数。笔记记录的论文设置为 τ<sub>m</sub> = 0.15 s。消融实验显示，去掉 Rotor Delay 后难以得到可用策略；因此 Sim-to-Real 并不等于“仿真模型可以省略电机动态”。</p>
+        <figure class="paper-figure">
+          <svg viewBox="0 0 680 190" role="img" aria-labelledby="motor-title motor-desc">
+            <title id="motor-title">一阶电机延迟响应示意</title><desc id="motor-desc">RPM 设定值阶跃上升，电机实际转速以一阶指数曲线逐渐跟随。</desc>
+            <path d="M58 18V150H642" fill="none" stroke="var(--soft)" stroke-width="1.5"/>
+            <path d="M60 128H170V48H640" fill="none" stroke="var(--warn)" stroke-width="2.5" stroke-dasharray="7 5"/>
+            <path d="M60 128H170 C205 128 213 107 238 87 C272 58 306 50 365 48 H640" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+            <path d="M170 25V150" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 4"/>
+            <text x="60" y="174" fill="var(--soft)" font-size="13">时间</text><text x="15" y="32" fill="var(--soft)" font-size="13">RPM</text>
+            <text x="420" y="38" fill="var(--warn)" font-size="13">目标转速 ωsp</text><text x="420" y="70" fill="var(--accent)" font-size="13">实际转速 ωm</text>
+            <text x="178" y="145" fill="var(--soft)" font-size="12">命令变化后，电机逐渐跟上</text>
+          </svg>
+          <figcaption>一阶低通响应示意，按公式重绘；曲线仅示意，不代表论文实测电机曲线。</figcaption>
+        </figure>
+      </section>
+
+      <section class="paper-section">
+        <h2>仿真到真实：不做动力学域随机化，不等于没有随机性</h2>
+        <p>这项工作的一个重点是不用随机改变质量、电机参数等动力学参数来训练通用策略。但训练中仍加入了状态观测噪声、动作探索噪声、初始状态变化和外力/外力矩扰动；仿真也显式建模了电机延迟。</p>
+        <p>换句话说，论文强调的不是“完全没有随机化”，而是策略可以在不依赖动力学参数域随机化的条件下迁移。辨别哪些随机项存在，有助于避免把 Sim-to-Real 结论概括得过头。</p>
+        <figure class="paper-figure">
+          <img src="assets/img/papers/learning-to-fly/quadrotor-axes.png" alt="四旋翼机体坐标与滚转、俯仰、偏航示意图" loading="lazy">
+          <figcaption>四旋翼姿态与机体轴示意。图源：随用户提供的论文读书笔记附图；用于帮助辨认姿态状态量。</figcaption>
+        </figure>
+      </section>
+
+      <section class="paper-section">
+        <h2>训练速度与可靠性</h2>
+        <p>论文以 50 个不同随机种子评估训练过程。图中纵轴为 Episode Length，水平轴同时给出训练步数和墙钟时间：约 30 万步、18 秒时，平均回合长度已明显增加；阴影表示均值与标准差，灰线展示表现较差的若干次训练。</p>
+        <figure class="paper-figure">
+          <img src="assets/img/papers/learning-to-fly/training-curve.png" alt="50 次随机种子训练的 episode length 随训练步数和墙钟时间变化曲线" loading="lazy">
+          <figcaption>论文 Fig. 4：50 次不同初始随机种子的 Episode Length。阴影为均值与标准差，灰线为最差的 5 次运行；图中约 30 万步对应约 18 秒墙钟时间。此图说明的是仿真训练速度，不是实机在线学习时间。</figcaption>
+        </figure>
+        <p>消融实验的总体结论是：不对称 Actor–Critic 和课程学习加快早期学会飞行；移除其中一项后，长期训练可能逐渐接近，但训练变慢。动作历史提升真实测试中的可靠性和精度。模型中的电机延迟则关系到能否学到可用策略。</p>
+      </section>
+
+      <section class="paper-section">
+        <h2>真实 Crazyflie 轨迹跟踪</h2>
+        <p>作者让真实四旋翼跟踪 Lissajous 轨迹，并用周期 15 s、5.5 s 和 3.5 s 分别代表慢速、常规和快速任务。每次测试要求连续完成四个周期，提前坠毁算失败。下表转录论文 Table III 的三维位置 RMSE 与水平面 RMSE，单位为米；∞ 表示对应配置在该任务下未能完成有效跟踪。</p>
+        <div class="paper-table-wrap"><table class="paper-table">
+          <thead><tr><th>控制器</th><th colspan="2">慢速 · 15 s</th><th colspan="2">常规 · 5.5 s</th><th colspan="2">快速 · 3.5 s</th></tr><tr><th></th><th>3D RMSE</th><th>XY RMSE</th><th>3D RMSE</th><th>XY RMSE</th><th>3D RMSE</th><th>XY RMSE</th></tr></thead>
+          <tbody>
+            <tr><td>PID</td><td>0.23</td><td>0.22</td><td>0.72</td><td>0.72</td><td>0.88</td><td>0.87</td></tr>
+            <tr><td>几何控制</td><td><b>0.06</b></td><td><b>0.04</b></td><td><b>0.16</b></td><td>0.16</td><td>0.36</td><td>0.36</td></tr>
+            <tr><td>非线性控制</td><td>0.29</td><td>0.11</td><td>0.38</td><td>0.32</td><td>∞</td><td>∞</td></tr>
+            <tr><td>INDI</td><td>0.21</td><td>0.21</td><td>1.13</td><td>1.13</td><td>1.04</td><td>1.04</td></tr>
+            <tr><td>Baseline [27]</td><td>0.15</td><td>0.13</td><td>0.25</td><td>0.24</td><td>0.52</td><td>0.50</td></tr>
+            <tr><td>Baseline [30]</td><td><b>0.06</b></td><td>0.05</td><td>0.23</td><td>0.21</td><td>∞</td><td>∞</td></tr>
+            <tr class="ours"><td><b>本文方法</b></td><td>0.08</td><td>0.08</td><td>0.17</td><td><b>0.15</b></td><td><b>0.24</b></td><td><b>0.22</b></td></tr>
+          </tbody>
+        </table></div>
+        <p>结果呈现一个有意思的取舍：慢速轨迹上，几何控制和一个基线的误差更低；到最快的 3.5 s 轨迹，本文方法的误差最低，而部分基线无法完成任务。端到端学习并没有在所有速度、所有指标上都获胜，优势集中在高速跟踪能力。作者从每种配置前 10 个随机种子得到的策略中进行真实测试，并要求配置在三项测试中各至少有 5/10 次成功，才纳入最佳结果评选；看表时也要留意这个成功筛选条件。</p>
+        <div class="paper-caveat"><b>读表注意：</b>表中只比较论文指定的 Crazyflie、轨迹、训练配置和成功筛选条件。它不能单独证明策略适用于其他机型、任意载荷或未经约束的环境。</div>
+      </section>
+
+      <section class="paper-section">
+        <h2>这篇论文的贡献与边界</h2>
+        <ul>
+          <li><b>贡献：</b>展示了仿真中直接学习低层电机 RPM 策略的可行性，并通过高效训练、Actor/Critic 信息不对称和课程学习获得较快且可重复的训练结果。</li>
+          <li><b>贡献：</b>在真实 Crazyflie 上完成轨迹跟踪，快速轨迹上的误差优于所比较的经典控制器和学习基线。</li>
+          <li><b>边界：</b>“几秒”是训练仿真的墙钟时间；训练步数、GPU/仿真吞吐量和实机飞行时间是不同的量。</li>
+          <li><b>边界：</b>结果依赖特定仿真器、任务、硬件和奖励设计；端到端并不自动意味着更容易调试、解释或保证安全。</li>
+        </ul>
+      </section>
+
+      <section class="paper-section">
+        <h2>和课程内容怎么连起来？</h2>
+        <div class="paper-links">
+          <a href="#c3">第 3 章 · 推力、力矩与混控</a>
+          <a href="#c4">第 4 章 · 四旋翼动力学</a>
+          <a href="#c7">第 7 章 · 反馈控制与 PID</a>
+          <a href="#c13">第 13 章 · 轨迹生成</a>
+          <a href="#c15">第 15 章 · 增量与自适应方法</a>
+        </div>
+      </section>
+
+      <section class="paper-section">
+        <h2>论文信息与资料</h2>
+        <p>Elia Kaufmann 等，<i>Learning to Fly in Seconds</i>，<i>Science Robotics</i>，2023。</p>
+        <p><a href="https://doi.org/10.1126/scirobotics.ade7996" target="_blank" rel="noopener noreferrer">打开论文 DOI 页面 ↗</a> · <a href="https://github.com/arplaboratory/learning-to-fly" target="_blank" rel="noopener noreferrer">作者代码仓库 ↗</a></p>
+        <p class="paper-note">配图与结果表依据论文图表和你提供的读书笔记整理。控制框图与电机响应曲线为本页重绘示意；数值表格标注为论文 Table III 的转录。</p>
+        <p><a href="#papers">← 返回论文精选</a></p>
+      </section>`;
+    K.controlLevels(el.querySelector('#paper1-control-levels'), {
+      value: 'act',
+      hint: '先选“CTBR”，再选“直接给电机”：观察角速度环和电机分配何时也交给外部控制器。灰色块表示由你负责，蓝绿色块表示仍由 PX4 计算。点按钮或图中的方块即可切换。'
+    });
+  } });
+})();
 
 /* Course shell: routes, landing page (hero + course map), chapter route (flight-route nav), "制作中" pages.
    Routes: #home (landing; the very first visit opens #intro instead, ?nointro skips that) · #intro / #intro-S -> the course
@@ -15039,7 +15322,10 @@ K.add({ id: 'papers', num: '文', title: '论文精选', sub: '建设中：之�
     nav.innerHTML = `<a class="brand" href="#home"><span class="mk">${mark}</span><span>飞控从零学起</span></a><p class="brand-sub">从无人机基础到读懂飞控论文，每章一段点击式导览</p>
       ${hasIntro() ? `<a class="nav-intro" href="#intro" ${cur === 'intro' ? 'aria-current="page"' : ''}>${K.icon('player-play', { size: 14 })}<span>序章：这门课怎么学<small>约 3 分钟</small></span></a>` : ''}
       ${PARTS.map(P => `<p class="part">${P.name}</p><ol class="route">${P.ids.map(item).join('')}</ol>`).join('')}
-      <p class="part">论文精选</p><ol class="route"><li class="wpi wip"><a class="wp" href="#papers" ${cur === 'papers' ? 'aria-current="page"' : ''}><span class="n">文</span><span class="t">论文精选<small>建设中</small></span></a></li></ol>`;
+      <p class="part">论文精选</p><ol class="route">
+        <li class="wpi ok"><a class="wp" href="#papers" ${cur === 'papers' ? 'aria-current="page"' : ''}><span class="n">文</span><span class="t">论文列表</span></a></li>
+        ${K.papers.map(paper => `<li class="wpi ok"><a class="wp" href="#${paper.id}" ${cur === paper.id ? 'aria-current="page"' : ''}><span class="n">↗</span><span class="t">${paper.title}</span></a></li>`).join('')}
+      </ol>`;
     const a = nav.querySelector('.route a[aria-current="page"]');
     if (a && a.scrollIntoView && getComputedStyle(nav).position !== 'sticky') a.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
@@ -15066,7 +15352,7 @@ K.add({ id: 'papers', num: '文', title: '论文精选', sub: '建设中：之�
       return `<section class="leg"><header class="leg-h"><span class="leg-k">第${['一', '二', '三', '四'][k] || (k + 1)}程</span><h3>${P.name}</h3><span class="leg-m">第 ${a}–${b} 章 · 约 ${(m / 60).toFixed(1)} 小时 · 已完成 ${dn} / ${P.ids.length}</span></header>
         <ol class="wps">${P.ids.map(c => wp(c, CH.indexOf(c))).join('')}${extra || ''}</ol></section>`;
     };
-    const fin = `<li class="wpt fin wip" data-k="${CH.length}"><a class="wpa" href="#papers" data-k="${CH.length}" aria-label="终点：论文精选。每篇论文一张卡片。建设中"><span class="dot" aria-hidden="true">${K.icon('flag', { size: 15 })}</span><span class="wl"><span class="wn">终点 <em>建设中</em></span><span class="wt">论文精选</span><span class="ws">每篇一张卡片：问题、方法、实验、关键数字和局限</span></span></a></li>`;
+    const fin = `<li class="wpt fin" data-k="${CH.length}"><a class="wpa" href="#papers" data-k="${CH.length}" aria-label="终点：论文精选。阅读论文卡片和解读"><span class="dot" aria-hidden="true">${K.icon('flag', { size: 15 })}</span><span class="wl"><span class="wn">终点</span><span class="wt">论文精选</span><span class="ws">从论文卡片进入专题解读</span></span></a></li>`;
     el.innerHTML = `
 <section class="hx">
   <div class="hx-copy">

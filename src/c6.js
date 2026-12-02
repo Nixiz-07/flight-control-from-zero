@@ -128,30 +128,6 @@ const walk = [
     t: '<b>下一拍</b>：角速度环比指令快得多，两条指令之间它一直用最后一条做目标，用新的陀螺仪读数重算力矩。如果指令断了超过 COM_OF_LOSS_T（出厂 1.0 s），PX4 判定 offboard 丢失，进入失效保护（下面的实验可以试）。' + K.ours('', '') },
 ];
 
-/* ---------- setpoint types: which loops stay in PX4 (offboard docs table + PX4 v1.18 source) ---------- */
-const BL = [['位置环', 0], ['速度环', 0], ['加速度 →\n姿态 + 推力', 0], ['姿态环', 0], ['角速度环', 0], ['电机分配', 0], ['电调 → 电机', 1]];
-const TYPES = {
-  pos: { e: 0, name: '位置', ros: 'TrajectorySetpoint（position 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标位置 x, y, z（NED，米）和航向；速度、加速度可同时给，让 PX4 提前动起来（叫前馈）', est: '位置', px4: '全部：位置环到电机分配；还会帮你限速（MPC_XY_VEL_MAX 等）、限倾角（MPC_TILTMAX_AIR）', you: '给出合理的目标点（例如一条平滑的轨迹）' },
-  vel: { e: 1, name: '速度', ros: 'TrajectorySetpoint（velocity 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标速度（NED，m/s）', est: '速度', px4: '速度环及以内', you: '想去哪里：位置误差要你自己换算成速度' },
-  acc: { e: 2, name: '加速度', ros: 'TrajectorySetpoint（acceleration 字段）', mav: 'SET_POSITION_TARGET_LOCAL_NED', what: '目标加速度（NED，m/s²）', est: '姿态', px4: '把加速度换成倾角和推力（要用悬停推力），再跑姿态环、角速度环', you: '位置和速度的反馈' },
-  att: { e: 3, name: '姿态 + 推力', ros: 'VehicleAttitudeSetpoint', mav: 'SET_ATTITUDE_TARGET（四元数 + 推力）', what: '目标姿态四元数（FRD 到 NED，第 2 章）+ 0–1 的总推力', est: '姿态', px4: '姿态环、角速度环、电机分配', you: '算出要歪多少、总推力多大（包括悬停要多大推力）' },
-  ctbr: { e: 4, name: 'CTBR', ros: 'VehicleRatesSetpoint', mav: 'SET_ATTITUDE_TARGET（角速度 + 推力）', what: '三个机体角速度（FRD，rad/s）+ 0–1 的总推力', est: '角速度（陀螺仪）', px4: '只跑角速度环和电机分配', you: '位置、速度、姿态三层，以及悬停要多大推力' },
-  tt: { e: 5, name: '推力 + 力矩', ros: 'VehicleThrustSetpoint + VehicleTorqueSetpoint', mav: '官方 offboard 文档的 MAVLink 部分没有列出', what: '0–1 的总推力和三轴归一化力矩（FRD）', est: '不需要', px4: '只做电机分配', you: '连角速度环也要自己做；官方文档提醒：绕过所有内部控制环，务必小心' },
-  act: { e: 6, name: '直接给电机', ros: 'ActuatorMotors', mav: '官方 offboard 文档的 MAVLink 部分没有列出', what: '每个电机 0–1 的指令', est: '不需要', px4: '不做任何控制计算', you: '全部，包括混控（第 3 章）' },
-};
-const KEYS = ['pos', 'vel', 'acc', 'att', 'ctbr', 'tt', 'act'];
-function typeSvg(k) {
-  const T = TYPES[k], X = i => 6 + i * 116, W = 104;
-  const ex = K.clamp(X(T.e) + W / 2 - 110, 6, 814 - 220);
-  let b = S.box(ex, 6, 220, 50, '外部电脑发：' + T.name, '', 'px') + S.arrow(X(T.e) + W / 2, 56, X(T.e) + W / 2, 92, { c: 'warn', w: 2.5 });
-  BL.forEach((bl, i) => { b += `<g data-k="${KEYS[i]}" style="cursor:pointer">` + S.box(X(i), 94, W, 64, bl[0], i < T.e ? '跳过' : '', bl[1] ? '' : i < T.e ? 'dim' : 'hl') + '</g>'; });
-  for (let i = 0; i < 6; i++) b += S.arrow(X(i) + W, 126, X(i + 1) - 1, 126, { c: i >= T.e ? 'acc' : 'soft', dash: i < T.e });
-  if (T.e > 0) b += brace(X(0), X(T.e - 1) + W, 178, '这几层要外部控制器自己算', 'sv-s warn', 'warn');
-  if (T.e < 6) b += brace(X(T.e), X(5) + W, 178, T.e === 5 ? 'PX4 只做这一块' : '这几层还在 PX4 里跑', 'sv-s acc', 'acc');
-  return S.svg(820, 206, b, '指令类型：' + T.name);
-}
-
-
 el.innerHTML = `
 <div id="hook6"></div>
 <div class="idea"><h3>学完能回答的 3 个问题</h3><ol>
@@ -348,23 +324,10 @@ stage(el.querySelector('#stComms'), { svg: figComms, title: '伴随计算机和 
   { t: '两条路最后都变成 PX4 里的 uORB 话题', on: '.uorb' } ] });
 
 /* ---------- demo 1: pick a setpoint type (buttons or click a block in the figure) ---------- */
-const d = K.demo(el.querySelector('#d6'), '动手', '选一种指令，看 PX4 还剩哪几环',
-  '点按钮，或直接点图里的方块：外部电脑从那一层接手。<b>试一试</b>：从“位置”一路点到“直接给电机”，看灰掉的方块（外部电脑自己算）越来越多，亮着的（PX4 还在跑）越来越少；下面的表说明你要自己负责什么。');
-const ctl = K.box(d, 'controls');
-const typ = K.seg(ctl, { label: '外部电脑发的指令类型', options: [['pos', '位置'], ['vel', '速度'], ['acc', '加速度'], ['att', '姿态 + 推力'], ['ctbr', 'CTBR'], ['tt', '推力 + 力矩'], ['act', '直接给电机']], value: 'ctbr', on: () => paint() });
-const fig = K.box(d, 'cvs');
-const info = K.box(d, 'tblwrap');
-fig.addEventListener('click', e => { const g = e.target.closest('[data-k]'); if (g) typ.set(g.dataset.k); });
-function paint() {
-  const T = TYPES[typ.v];
-  fig.innerHTML = K.fig(typeSvg(typ.v), '');
-  info.innerHTML = `<table class="tbl"><tr><th style="width:9em">你发什么</th><td>${T.what}</td></tr><tr><th>PX4 还替你做</th><td>${T.px4}</td></tr><tr><th>你得自己负责</th><td>${T.you}</td></tr></table>` +
-    K.more('展开：消息名、需要的估计', `<table class="tbl"><tr><th style="width:9em">ROS 2 消息</th><td>${T.ros}，配合 offboard_control_mode 里对应的开关（至少每秒 2 次）</td></tr><tr><th>MAVLink 消息</th><td>${T.mav}</td></tr><tr><th>PX4 需要的估计</th><td>${T.est}</td></tr></table>`);
-}
-paint();
+const typ = K.controlLevels(el.querySelector('#d6'));
 K.predict(el.querySelector('#p6'), { q: '发 CTBR 时，把姿态环增益 MC_PITCH_P 调大一倍，飞机会怎样？', options: ['姿态更“硬”', '没有变化', '姿态更“软”'], answer: 1,
   hint: '发 CTBR 时，PX4 里还剩哪几环在跑？', reveal: '对：发 CTBR 时姿态环根本不跑，它的增益不起作用。下面点一点各种指令类型。', onReveal: () => typ.set('ctbr') });
-K.box(d, 'assume', '<b>这个实验做了哪些简化：</b>它不是飞行仿真，只是示意 PX4 的逻辑。哪些环开着、要哪种估计、对应哪个消息，按 PX4 官方 offboard 文档的表和 v1.18 源码。');
+
 
 /* ---------- demo 2: stream the setpoint, stop it, watch the offboard-loss failsafe ---------- */
 const d2 = K.demo(el.querySelector('#d6b'), '动手', '指令断了，PX4 怎么办',
