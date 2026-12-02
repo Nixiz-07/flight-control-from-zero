@@ -325,3 +325,17 @@ publisher’s work.
 |---|---|---|---|---|---|
 | img/papers/adaptive-indi/synchronized-feedback.svg | Original redraw based on the control logic in paper Fig. 2–4 | Flight Control from Zero course authors | CC BY 4.0 (see `LICENSE-CONTENT`) | “图：课程作者，CC BY 4.0” | Simplified the feedback, matched-filter, delay and actuator relationships into one teaching diagram; no original artwork reproduced |
 | img/papers/adaptive-indi/disturbance-recovery.svg | Original chart using values reported with paper Fig. 13–15: 0.3 s INDI recovery, 1.5 s PID recovery, 578 RPM steady compensation change | Flight Control from Zero course authors | CC BY 4.0 (see `LICENSE-CONTENT`) | “图：课程作者，CC BY 4.0” | Converted reported values into a new comparison chart; no original traces or artwork reproduced |
+
+### Original paper figure excerpts (added 2026-12-02)
+
+Files `img/papers/adaptive-indi/paper/fig-01.png` through `fig-27.png` are cropped figure excerpts from:
+
+E. J. J. Smeur, Q. Chu, and G. C. H. E. de Croon, “Adaptive Incremental Nonlinear Dynamic
+Inversion for Attitude Control of Micro Air Vehicles,” *Journal of Guidance, Control, and Dynamics*,
+39(3), 450–461, 2016, https://doi.org/10.2514/1.G001490.
+
+The article and its original figures are copyrighted by their authors and publisher. No Creative Commons
+or open-source licence is asserted for these excerpts. They are reproduced in this educational commentary
+with figure-level attribution and analytical discussion. The files were cropped from the user-provided paper
+PDF; no graph traces, labels, or numerical data were substantively altered. Each figure caption on the page
+identifies the paper, authors, year, and teaching-use context, and each image links to a full-size view.
